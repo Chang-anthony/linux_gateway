@@ -1,6 +1,6 @@
 # linux-gateway 計畫
 
-> 狀態：v0.3（2026-12-09）。Side project，以學習為主。
+> 狀態：v0.4（2026-12-09）。Side project，以學習為主。
 
 ## 1. 目標
 
@@ -45,10 +45,14 @@
 ## 3. 里程碑
 
 ### M0：開發環境與建置基礎
-- 建立 `br2-external` 骨架（`external.desc`、`Config.in`、`external.mk`），以 Buildroot 的 `raspberrypi5_defconfig` 為基礎做自訂 defconfig。
-- 能建出 Pi 5 可開機映像，序列埠 console 與 SSH 可登入。
-- 硬體接線與腳位記錄在 `docs/hardware.md`。
-- **完成標準**：一條指令從乾淨環境建出映像，Pi 5 成功開機。
+> 詳細步驟、設定與驗證清單見 [docs/m0-buildroot.md](docs/m0-buildroot.md)。開發分支：`feat/boot`。
+
+- Buildroot 以 git submodule 固定在 2026.02.x，out-of-tree 建置到 `output/`，頂層 `Makefile` 包裝成一條 `make`。
+- 建立 `br2-external` 骨架（`external.desc`、`Config.in`、`external.mk`），以 Buildroot 的 `raspberrypi5_defconfig` 為基礎做 `linux_gateway_defconfig`。
+- 先建一次純上游映像當基準線，再加自訂（systemd、OpenSSH 金鑰登入、hostname、版本資訊）。
+- Pi 5 原生 firmware 開機（M0 不用 U-Boot）；console 走 3-pin debug UART（`ttyAMA10`），GPIO14/15 保留給 STM32。
+- 硬體接線與腳位記錄在 `docs/hardware.md`，README 補上建置步驟。
+- **完成標準**：全新 clone 下 `make` 一條指令建出映像；Pi 5 開機後 UART console 與 SSH（金鑰）可登入，連續重開機 3 次正常。
 
 ### M1：STM32 韌體與通訊協定
 - 定義 STM32 ↔ Pi 5 訊框格式（同步字、長度、類型、payload、CRC），寫進 `docs/protocol.md`。
@@ -102,4 +106,4 @@
 ## 5. 下一步
 
 1. 其他待確認項目若無異議就沿用預設。
-2. 開始 M0：建立 `br2-external` 骨架並建出 Pi 5 映像。
+2. 開始 M0（分支 `feat/boot`）：依 [docs/m0-buildroot.md](docs/m0-buildroot.md) 的步驟 1–10 執行。開始前確認 init 系統（預設 systemd）與 console 線材。
