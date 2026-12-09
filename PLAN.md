@@ -1,87 +1,103 @@
-# linux-gateway 計畫（草稿）
+# linux-gateway 計畫
 
-> 狀態：草稿 v0.1（2026-12-09）。目前倉庫只有目錄骨架，以下目標是依目錄結構推斷，標示「待確認」的項目需 Anthony 決定後再更新。
+> 狀態：v0.2（2026-12-09）。Side project，以學習為主。
 
-## 1. 目標（推斷）
+## 1. 目標
 
-打造一個以嵌入式 Linux 為核心的 IoT 閘道器，完整走過「韌體 → 驅動 → 使用者空間服務 → 系統映像 → 遠端更新」整條嵌入式 Linux 開發鏈：
+在 Raspberry Pi 5 上打造一個嵌入式 Linux IoT 閘道器，完整走過「MCU 韌體 → 核心驅動 → 使用者空間服務 → 系統映像 → 遠端更新」整條開發鏈：
 
-- **MCU**（`mcu/`）負責感測器／周邊的即時 I/O，透過實體匯流排把資料送給 Linux 主機。
-- **Kernel module**（`linux/kernel-module/`）在 Linux 端驅動與 MCU 的連線，對使用者空間提供標準介面（字元裝置或 sysfs）。
-- **Daemon**（`linux/daemon/`）讀取資料、處理後轉送到上游（雲端／區網），並接收下行指令。
-- **OTA tool**（`linux/ota-tool/`）支援整機映像（以及 MCU 韌體）的安全遠端更新與失敗回滾。
-- **Buildroot external tree**（`br2-external/`）把以上全部打包成可重現建置的系統映像。
+- **STM32F4VET6**（有線節點）：負責感測器／周邊的即時 I/O，透過 UART 連到 Pi 5。
+- **Nordic nRF 開發板**（無線節點）：用 nRF Connect SDK（Zephyr）開發，透過 BLE 把感測資料送到 Pi 5。
+- **Kernel module**（`linux/kernel-module/`）：Linux 端驅動 STM32 連線，對使用者空間提供字元裝置與 sysfs。
+- **Daemon**（`linux/daemon/`）：整合 STM32 與 BLE 節點的資料，轉送到上游，並下發指令。
+- **OTA tool**（`linux/ota-tool/`）：Pi 5 整機映像的 A/B 更新與失敗回滾，之後擴充到 MCU 韌體。
+- **Buildroot external tree**（`br2-external/`）：把以上全部打包成可重現建置的系統映像。
 
-### 待確認
+### 已確認
+
+| 項目 | 決定 |
+|---|---|
+| 專案用途 | Side project（學習） |
+| Linux 主板 | Raspberry Pi 5 |
+| MCU | STM32F4VET6、Nordic nRF 開發板（nRF Connect SDK） |
+
+### 待確認（先用預設值進行）
 
 | 項目 | 預設假設 |
 |---|---|
-| 專案用途（學習／實際產品） | 學習，重視完整度與文件 |
-| Linux 主板 | Raspberry Pi 4（或 QEMU 先行開發） |
-| MCU 型號 | STM32（或 RP2040） |
-| MCU ↔ Linux 匯流排 | UART（之後可擴充 SPI／I2C） |
-| 上游協定 | MQTT |
-| OTA 方案 | A/B 分割區（RAUC 或 SWUpdate，或自寫簡易版） |
+| nRF 開發板型號 | nRF52840 DK（若為 nRF5340 DK 等，只影響 board target） |
+| STM32 ↔ Pi 5 匯流排 | UART（Pi 5 GPIO14/15），之後可加 SPI |
+| nRF ↔ Pi 5 連線 | BLE：nRF 當 peripheral，Pi 5 內建藍牙經 BlueZ 當 central |
+| 上游協定 | MQTT（區網內 Mosquitto 起步） |
+| OTA 方案 | A/B 分割區，RAUC 或 SWUpdate 擇一 |
+| Daemon 語言 | C（貼近底層）；Rust 為備選 |
 
 ## 2. 架構概覽
 
 ```
-[感測器] → MCU 韌體 ──UART/SPI──▶ kernel module ──/dev, sysfs──▶ daemon ──MQTT──▶ 雲端/區網
-                                                                    ▲
-                                              ota-tool ◀── 更新映像 ┘
-                    （整個 Linux 系統由 br2-external 建置）
+[感測器] → STM32F4VET6 ──UART──▶ kernel module ──/dev, sysfs──┐
+                                                               ├─▶ gateway daemon ──MQTT──▶ broker / 雲端
+[感測器] → nRF 開發板 ───BLE───▶ BlueZ (D-Bus) ────────────────┘          ▲
+                                                                          │
+                                               ota-tool ◀── 更新映像 ─────┘
+                     （Pi 5 整個 Linux 系統由 br2-external 建置）
 ```
 
 ## 3. 里程碑
 
 ### M0：開發環境與建置基礎
-- 選定主板／MCU，記錄在 `docs/hardware.md`。
-- 建立 `br2-external` 骨架（`external.desc`、`Config.in`、`external.mk`、defconfig）。
-- 能用 Buildroot 建出可開機映像（QEMU 或實機），並可 SSH／序列埠登入。
-- **完成標準**：一條指令從乾淨環境建出映像並成功開機。
+- 建立 `br2-external` 骨架（`external.desc`、`Config.in`、`external.mk`），以 Buildroot 的 `raspberrypi5_defconfig` 為基礎做自訂 defconfig。
+- 能建出 Pi 5 可開機映像，序列埠 console 與 SSH 可登入。
+- 硬體接線與腳位記錄在 `docs/hardware.md`。
+- **完成標準**：一條指令從乾淨環境建出映像，Pi 5 成功開機。
 
-### M1：MCU 韌體與通訊協定
-- 定義 MCU ↔ Linux 訊框格式（標頭、長度、類型、CRC），寫進 `docs/protocol.md`。
-- MCU 韌體能週期性送出感測資料、回應指令（ping、讀版本、設定取樣率）。
-- 主機端先用 Python／`picocom` 腳本驗證協定。
-- **完成標準**：PC 上的測試腳本能穩定收發 1 小時無 CRC 錯誤。
+### M1：STM32 韌體與通訊協定
+- 定義 STM32 ↔ Pi 5 訊框格式（同步字、長度、類型、payload、CRC），寫進 `docs/protocol.md`。
+- STM32F4VET6 韌體（STM32CubeIDE 或 CMake + HAL/LL）週期送出感測資料，並回應指令（ping、讀版本、設定取樣率）。
+- 先在 PC 上用 Python 腳本驗證協定。
+- **完成標準**：測試腳本穩定收發 1 小時無 CRC 錯誤。
 
 ### M2：Kernel module
-- 以 out-of-tree 模組實作（serdev 或 platform driver + Device Tree overlay）。
+- out-of-tree 模組，以 serdev driver + Device Tree overlay 綁定 Pi 5 UART。
 - 提供字元裝置（read/write/poll）與 sysfs 屬性（韌體版本、統計數據）。
 - 透過 Buildroot package 整合進映像，開機自動載入。
-- **完成標準**：`cat /dev/<dev>` 可讀出解析後的資料；模組可反覆 insmod/rmmod 無洩漏或 oops。
+- **完成標準**：`cat /dev/<dev>` 可讀出解析後的資料；反覆 insmod/rmmod 無洩漏或 oops。
 
-### M3：Gateway daemon
-- 使用者空間服務（C 或 Rust／Go，待定），以 systemd 或 BusyBox init 管理。
-- 從裝置節點讀取資料，轉成 JSON 發佈到 MQTT；訂閱指令 topic 並下發給 MCU。
+### M3：nRF BLE 節點
+- 用 nRF Connect SDK 寫 BLE peripheral，提供自訂 GATT service（感測值 notify、設定 characteristic）。
+- Pi 5 端用 `bluetoothctl` 驗證連線與 notify。
+- **完成標準**：Pi 5 能穩定訂閱 nRF 的資料，斷線後自動重連。
+
+### M4：Gateway daemon
+- 使用者空間服務，以 init 系統管理（systemd 或 BusyBox init）。
+- 讀取 STM32 裝置節點與 BLE（BlueZ D-Bus）資料，統一格式成 JSON 發佈到 MQTT；訂閱指令 topic 並下發給對應節點。
 - 設定檔、日誌、斷線重連與離線暫存。
-- **完成標準**：拔網路後恢復，資料不遺失；daemon 被 kill 後自動重啟。
+- **完成標準**：拔網路後恢復資料不遺失；daemon 被 kill 後自動重啟。
 
-### M4：OTA 更新
-- A/B 分割區配置與開機計數回滾（U-Boot 環境變數）。
+### M5：OTA 更新
+- A/B rootfs 分割區與開機失敗回滾（Pi 5 的 tryboot 機制或 U-Boot）。
 - `ota-tool`：下載、簽章驗證、寫入非使用中分割區、切換、健康檢查後確認。
-- 選配：透過 Linux 端更新 MCU 韌體（bootloader 協定）。
-- **完成標準**：更新中途斷電仍可開機；故意放入壞映像會自動回滾。
+- 選配：由 Pi 5 更新 STM32 韌體（UART bootloader）與 nRF 韌體（MCUboot／DFU）。
+- **完成標準**：更新途中斷電仍可開機；放入壞映像會自動回滾。
 
-### M5：強化與文件
+### M6：強化與文件
 - 安全：唯讀 rootfs、非 root 執行 daemon、MQTT TLS。
-- CI：GitHub Actions 建置映像與單元測試。
-- `README.md` 與 `docs/` 補齊架構圖、建置步驟、展示影片／截圖。
-- **完成標準**：新人照 README 可在一小時內重現建置。
+- CI：GitHub Actions 建置韌體、映像與單元測試。
+- 補齊 `README.md` 與 `docs/`：架構圖、建置步驟、展示照片或影片。
+- **完成標準**：照 README 可重現整套建置。
 
 ## 4. 目錄對應
 
 | 目錄 | 內容 | 對應里程碑 |
 |---|---|---|
-| `br2-external/` | Buildroot 外部樹、defconfig、自訂 package | M0、M2–M4 |
-| `mcu/` | MCU 韌體 | M1、M4（選配） |
-| `linux/kernel-module/` | 核心驅動 | M2 |
-| `linux/daemon/` | 閘道服務 | M3 |
-| `linux/ota-tool/` | OTA 更新工具 | M4 |
+| `br2-external/` | Buildroot 外部樹、defconfig、自訂 package | M0、M2、M4、M5 |
+| `mcu/` | STM32 與 nRF 韌體（建議分 `mcu/stm32/`、`mcu/nrf/`） | M1、M3、M5 |
+| `linux/kernel-module/` | STM32 UART 驅動 | M2 |
+| `linux/daemon/` | 閘道服務 | M4 |
+| `linux/ota-tool/` | OTA 更新工具 | M5 |
 | `docs/` | 硬體、協定、架構文件 | 全程 |
 
 ## 5. 下一步
 
-1. Anthony 確認第 1 節「待確認」表格。
-2. 依確認結果更新本文件，然後開始 M0。
+1. 確認 nRF 開發板型號與其他待確認項目（不確認就沿用預設）。
+2. 開始 M0：建立 `br2-external` 骨架並建出 Pi 5 映像。
