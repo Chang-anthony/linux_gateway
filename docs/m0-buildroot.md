@@ -1,7 +1,7 @@
 # M0：Buildroot 建置環境與 Pi 5 開機
 
 > 狀態：計畫 v1（2026-12-09）。尚未執行任何建置。
-> 上層計畫見 [PLAN.md](../PLAN.md) 的 M0。
+> 上層計畫見 [PLAN.md](../PLAN.md) 的 M0。教學講義（每一步的觀念）見 [m0-guide.md](m0-guide.md)，架構圖見 [architecture.md](architecture.md)。
 
 ## 1. 目標與範圍
 
@@ -20,8 +20,8 @@
 | 建置方式 | out-of-tree：`make -C buildroot O=$PWD/output BR2_EXTERNAL=$PWD/br2-external linux_gateway_defconfig` | 原始碼樹保持乾淨，`output/` 可隨時砍掉重建 |
 | 開機流程 | Pi 5 原生 firmware（EEPROM bootloader → `config.txt` → kernel），**M0 不用 U-Boot** | 最少變數；M4 做 A/B 時再決定 tryboot 或 U-Boot |
 | Toolchain | Buildroot 內建 toolchain（glibc） | 與 rootfs 完全一致；建一次後由 ccache 加速 |
-| Init 系統 | **systemd**（預設，可改） | M3 daemon 自動重啟、M4 RAUC/SWUpdate 整合都較順；若想要更小更快就改 BusyBox init。M0 就要定，之後改 init 需整個重建 |
-| Console | Pi 5 的 **3-pin debug UART 接頭**（`ttyAMA10`，115200 8N1） | GPIO14/15（`ttyAMA0`）保留給 M1 的 STM32 連線，兩者不衝突 |
+| Init 系統 | **systemd**（2026-12-09 確認） | M3 daemon 自動重啟、M4 RAUC/SWUpdate 整合都較順。改 init 需整個重建，所以 M0 就定案 |
+| Console | Pi 5 的 **3-pin debug UART 接頭**（`ttyAMA10`，115200 8N1），接 **Raspberry Pi Debug Probe**（2026-12-09 確認），host 端 `/dev/ttyACM0` | GPIO14/15（`ttyAMA0`）保留給 M1 的 STM32 連線，兩者不衝突 |
 | 網路與 SSH | 有線乙太網路 DHCP；OpenSSH（或 Dropbear），只允許金鑰登入 | Wi-Fi 先不做，減少韌體與設定變數 |
 | 下載與快取 | `BR2_DL_DIR=~/.cache/buildroot/dl`、`BR2_CCACHE_DIR=~/.cache/buildroot/ccache` | 砍掉 `output/` 重建時不必重新下載與全編 |
 
@@ -63,8 +63,8 @@ M0 完成後新增的檔案：
 ### 步驟 1：Host 環境準備
 
 - Host：Ubuntu 24.04（12 核、60 GB RAM、磁碟剩 800 GB 以上，完全足夠；首次建置約需 15–25 GB）。
-- 已確認存在：`make gcc g++ git rsync bc cpio unzip file perl python3 wget patch`。
-- 可能還要補的套件（**執行前會先問你**）：`build-essential libncurses-dev`（menuconfig 用）、`bmap-tools`（燒錄加速，可選）。
+- 已確認存在（2026-12-09）：`make gcc g++ git rsync bc cpio unzip file perl python3 wget patch`、`libncurses-dev`（menuconfig 用）、`picocom`。
+- 可選：`bmap-tools`（燒錄加速），目前未安裝，要裝前會先問你。
 - **驗證：** `make -C buildroot help` 能執行，`menuconfig` 能打開。
 
 ### 步驟 2：固定 Buildroot 版本
@@ -84,9 +84,12 @@ git add buildroot .gitmodules
 不加任何自訂，先證明工具鏈、硬體、SD 卡都沒問題：
 
 ```bash
+export BR2_DL_DIR=$HOME/.cache/buildroot/dl
 make -C buildroot O=$PWD/output-upstream raspberrypi5_defconfig
-make -C buildroot O=$PWD/output-upstream -j$(nproc)
+make -C buildroot O=$PWD/output-upstream
 ```
+
+- 頂層不加 `-j`：Buildroot 預設逐一建 package，每個 package 內部已自動用多核心（`BR2_JLEVEL`）。
 
 - 首次建置約 30–60 分鐘（12 核）。
 - 燒錄後開機，只要看到 HDMI 或 UART 有 login prompt 即可。
@@ -133,8 +136,8 @@ BR2_TARGET_ROOTFS_EXT2_SIZE="256M"             # 預留之後放 daemon、mosqui
 
 - `config.txt`：沿用上游，加上 `enable_uart=1`；**不**開 `dtoverlay=uart0`（那是 M2 的事）。
 - `cmdline.txt`：`console=ttyAMA10,115200 root=/dev/mmcblk0p2 rootwait`。
-- `post-image.sh`：以上游 `board/raspberrypi/post-image.sh` 為基礎，把 `config.txt`、`cmdline.txt` 換成我們的版本後呼叫 `genimage`。
-- `post-build.sh`：放入 SSH 公鑰、寫入建置版本資訊到 `/etc/os-release`（`VERSION_ID=$(git describe --always --dirty)`），方便之後 OTA 辨識版本。
+- `config.txt`、`cmdline.txt` 的放置方式：先查 `package/rpi-firmware/Config.in` 是否有指定自訂檔案的選項，有就用選項；沒有才在 `post-image.sh`（以上游 `board/raspberrypi/post-image.sh` 為基礎）替換後呼叫 `genimage`。
+- `post-build.sh`：放入 SSH 公鑰、在 `/etc/os-release` 加上 `IMAGE_VERSION=$(git describe --always --dirty)`（`VERSION_ID` 已由 Buildroot 填入 Buildroot 版本，不覆蓋），方便之後 OTA 辨識版本。
 - **驗證：** `output/images/sdcard.img` 產生，`boot.vfat` 內的 `config.txt` 是我們的版本。
 
 ### 步驟 7：頂層 Makefile 包裝
@@ -218,7 +221,7 @@ sudo dd if=output/images/sdcard.img of=/dev/sdX bs=4M conv=fsync status=progress
 
 ## 7. 需要你決定或準備的事
 
-1. **Init 系統**：預設 systemd；若想更精簡就改 BusyBox init。
-2. **Console 線材**：手上是否有 Raspberry Pi Debug Probe 或 3.3 V USB-UART（JST-SH 3-pin 轉接）？沒有的話先走 HDMI。
+1. ~~Init 系統~~：已確認 systemd。
+2. ~~Console 線材~~：已確認 Raspberry Pi Debug Probe。
 3. **SSH 公鑰**：預設用 `~/.ssh/id_ed25519.pub`。
-4. 執行前我會先問你再裝 host 套件、再開始建置。
+4. 指令由你自己執行（見 [m0-guide.md](m0-guide.md)）；裝 host 套件、建置、燒錄都由你決定時機。

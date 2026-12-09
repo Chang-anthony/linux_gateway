@@ -20,6 +20,8 @@ An embedded Linux IoT gateway built around a Raspberry Pi 5. This is a side proj
                           br2-external: builds the whole system with Buildroot
 ```
 
+Detailed diagrams (system, Pi 5 boot flow, Buildroot pipeline, SD card layout, UART allocation) are in [docs/architecture.md](docs/architecture.md).
+
 ## Repository layout
 
 ```

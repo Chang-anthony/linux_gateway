@@ -54,6 +54,6 @@ output/                build output, not committed
 These are in PLAN.md and the milestone plans. Follow them unless Anthony changes them.
 
 - Buildroot 2026.02.x as a submodule, based on `raspberrypi5_defconfig`; out-of-tree build into `output/`
-- Init: systemd (still waiting for Anthony's confirmation)
+- Init: systemd (confirmed 2026-12-09); console on the Pi 5 debug UART via a Raspberry Pi Debug Probe
 - Boot: Pi 5 native firmware; no U-Boot until M4 decides the A/B scheme
 - Upstream: MQTT (local Mosquitto); daemon in C; OTA with RAUC or SWUpdate

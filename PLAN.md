@@ -19,6 +19,8 @@
 |---|---|
 | 專案用途 | Side project（學習） |
 | Linux 主板 | Raspberry Pi 5 |
+| Init 系統 | systemd |
+| Console | Pi 5 debug UART（`ttyAMA10`）+ Raspberry Pi Debug Probe |
 | MCU | STM32F4VET6；Nordic nRF54L15 DK（nRF Connect SDK，延後到 M6） |
 
 ### 待確認（先用預設值進行）
@@ -45,7 +47,7 @@
 ## 3. 里程碑
 
 ### M0：開發環境與建置基礎
-> 詳細步驟、設定與驗證清單見 [docs/m0-buildroot.md](docs/m0-buildroot.md)。開發分支：`feat/boot`。
+> 詳細步驟、設定與驗證清單見 [docs/m0-buildroot.md](docs/m0-buildroot.md)；教學講義見 [docs/m0-guide.md](docs/m0-guide.md)；架構圖見 [docs/architecture.md](docs/architecture.md)。開發分支：`feat/boot`。
 
 - Buildroot 以 git submodule 固定在 2026.02.x，out-of-tree 建置到 `output/`，頂層 `Makefile` 包裝成一條 `make`。
 - 建立 `br2-external` 骨架（`external.desc`、`Config.in`、`external.mk`），以 Buildroot 的 `raspberrypi5_defconfig` 為基礎做 `linux_gateway_defconfig`。
@@ -106,4 +108,4 @@
 ## 5. 下一步
 
 1. 其他待確認項目若無異議就沿用預設。
-2. 開始 M0（分支 `feat/boot`）：依 [docs/m0-buildroot.md](docs/m0-buildroot.md) 的步驟 1–10 執行。開始前確認 init 系統（預設 systemd）與 console 線材。
+2. 開始 M0（分支 `feat/boot`）：依 [docs/m0-guide.md](docs/m0-guide.md) 的 L0–L7 逐課進行，對應 [docs/m0-buildroot.md](docs/m0-buildroot.md) 的步驟 1–10。已確認 init 用 systemd、console 用 Raspberry Pi Debug Probe。
