@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+Working guidelines for this repository, shared by Anthony and every Claude session that works on it.
+
+## Project
+
+An embedded Linux IoT gateway on a Raspberry Pi 5, built by hand end to end: MCU firmware, kernel driver, userspace daemon, Buildroot image, and OTA updates. It is a side project for learning.
+
+- Overview and build steps: [README.md](README.md)
+- Goals, milestones (M0–M6), and open decisions: [PLAN.md](PLAN.md)
+- Detailed milestone plans and hardware notes: [docs/](docs/)
+
+| Role | Hardware |
+|---|---|
+| Gateway host | Raspberry Pi 5 |
+| Wired node | STM32F4VET6, UART to Pi 5 GPIO14/15 (`ttyAMA0`) |
+| Wireless node | Nordic nRF54L15 DK, nRF Connect SDK, BLE (deferred to M6) |
+| Pi 5 console | 3-pin debug UART (`ttyAMA10`, 115200 8N1) |
+
+Keep GPIO14/15 free for the STM32 link. Do not put the console on it.
+
+## Layout
+
+```
+br2-external/          Buildroot external tree: defconfig, board files, custom packages
+buildroot/             Buildroot submodule, pinned; never edit upstream files here
+mcu/stm32/, mcu/nrf/   MCU firmware
+linux/kernel-module/   serdev driver for the STM32 link
+linux/daemon/          gateway daemon
+linux/ota-tool/        OTA update tool
+docs/                  milestone plans, hardware, protocol, architecture
+output/                build output, not committed
+```
+
+## Workflow
+
+- **Plan first.** Before starting a milestone, write its detailed plan in `docs/` (for example `docs/m0-buildroot.md`), then link it from the matching PLAN.md section.
+- **Branches.** Do milestone work on a `feat/<topic>` branch cut from `main` (for example `feat/boot` for M0). `main` holds plans, docs, and finished milestones.
+- **Commits.** Commit locally in small, focused steps, with imperative English subject lines. **Never push** or open a PR unless Anthony asks.
+- **Ask first** before installing host packages (`apt`, `pip`, …), starting a full Buildroot build or any other long job, writing to a block device (SD card flashing), or changing anything outside this repository.
+- **Never** write to a disk without first confirming the target with `lsblk`. Flashing is Anthony's call.
+- **Buildroot.** Change the config with `make menuconfig` and then `make savedefconfig`. Do not hand-edit `output/.config`. Put customizations in `br2-external/`, never in `buildroot/`.
+- **Secrets.** Do not commit SSH keys, Wi-Fi passwords, MQTT credentials, or signing keys. Read them from the environment or from files outside the repo at build time.
+- **Progress.** When a milestone is done, tick it in README.md and PLAN.md, and add the build or usage steps to README.
+
+## Language
+
+- Code, comments, commit messages, and `README.md`: English.
+- `PLAN.md` and the `docs/` plans: Traditional Chinese for now.
+- Talk to Anthony in Traditional Chinese.
+
+## Defaults until decided otherwise
+
+These are in PLAN.md and the milestone plans. Follow them unless Anthony changes them.
+
+- Buildroot 2026.02.x as a submodule, based on `raspberrypi5_defconfig`; out-of-tree build into `output/`
+- Init: systemd (still waiting for Anthony's confirmation)
+- Boot: Pi 5 native firmware; no U-Boot until M4 decides the A/B scheme
+- Upstream: MQTT (local Mosquitto); daemon in C; OTA with RAUC or SWUpdate
