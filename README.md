@@ -1,51 +1,51 @@
 # linux-gateway
 
-以 Raspberry Pi 5 為核心的嵌入式 Linux IoT 閘道器 side project。目標是親手走過嵌入式 Linux 的完整開發鏈：MCU 韌體、Linux 核心驅動、使用者空間服務、Buildroot 系統映像，以及 OTA 遠端更新。
+An embedded Linux IoT gateway built around a Raspberry Pi 5. This is a side project for working through the full embedded Linux stack by hand: MCU firmware, a Linux kernel driver, a userspace service, a Buildroot system image, and OTA updates.
 
-## 硬體
+## Hardware
 
-| 角色 | 硬體 |
+| Role | Hardware |
 |---|---|
-| 閘道主機 | Raspberry Pi 5 |
-| 有線感測節點 | STM32F4VET6（經 UART 連接 Pi 5） |
-| 無線感測節點 | Nordic nRF54L15 DK（nRF Connect SDK，經 BLE 連接 Pi 5；後續階段） |
+| Gateway host | Raspberry Pi 5 |
+| Wired sensor node | STM32F4VET6 (connected to the Pi 5 over UART) |
+| Wireless sensor node | Nordic nRF54L15 DK (nRF Connect SDK, connected over BLE; later phase) |
 
-## 架構
+## Architecture
 
 ```
-[感測器] → STM32F4VET6 ──UART──▶ kernel module ──┐
-                                                  ├─▶ gateway daemon ──MQTT──▶ broker / 雲端
-[感測器] → nRF54L15 DK ──BLE──▶ BlueZ ───────────┘
-                         ota-tool：A/B 映像更新與回滾
-                         br2-external：用 Buildroot 建置整個系統
+[sensors] → STM32F4VET6 ──UART──▶ kernel module ──┐
+                                                   ├─▶ gateway daemon ──MQTT──▶ broker / cloud
+[sensors] → nRF54L15 DK ──BLE───▶ BlueZ ───────────┘
+                          ota-tool: A/B image updates with rollback
+                          br2-external: builds the whole system with Buildroot
 ```
 
-## 目錄結構
+## Repository layout
 
 ```
 .
-├── br2-external/          Buildroot 外部樹（defconfig、自訂 package、overlay）
-├── mcu/                   MCU 韌體（STM32、nRF）
+├── br2-external/          Buildroot external tree (defconfig, custom packages, overlays)
+├── mcu/                   MCU firmware (STM32, nRF)
 ├── linux/
-│   ├── kernel-module/     STM32 UART 連線的核心驅動
-│   ├── daemon/            閘道服務：收集資料、轉送 MQTT、下發指令
-│   └── ota-tool/          OTA 更新工具
-├── docs/                  硬體、通訊協定與架構文件
-└── PLAN.md                目標與里程碑
+│   ├── kernel-module/     Kernel driver for the STM32 UART link
+│   ├── daemon/            Gateway service: collects data, publishes to MQTT, sends commands
+│   └── ota-tool/          OTA update tool
+├── docs/                  Hardware, protocol and architecture docs
+└── PLAN.md                Goals and milestones (in Traditional Chinese)
 ```
 
-## 進度
+## Roadmap
 
-詳細規劃見 [PLAN.md](PLAN.md)。
+See [PLAN.md](PLAN.md) for details.
 
-- [ ] M0：Buildroot 建置環境，Pi 5 可開機
-- [ ] M1：STM32 韌體與 UART 通訊協定
-- [ ] M2：Kernel module
-- [ ] M3：Gateway daemon
-- [ ] M4：OTA 更新
-- [ ] M5：安全強化、CI 與文件
-- [ ] M6（後續）：nRF54L15 DK BLE 節點
+- [ ] M0: Buildroot build environment, Pi 5 boots
+- [ ] M1: STM32 firmware and UART protocol
+- [ ] M2: Kernel module
+- [ ] M3: Gateway daemon
+- [ ] M4: OTA updates
+- [ ] M5: Hardening, CI and docs
+- [ ] M6 (later): nRF54L15 DK BLE node
 
-## 建置
+## Building
 
-尚未開始，M0 完成後補上步驟。
+Not started yet. Build steps will be added once M0 is done.
