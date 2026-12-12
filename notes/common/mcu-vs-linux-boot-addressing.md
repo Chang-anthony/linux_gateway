@@ -93,6 +93,7 @@ M1 寫 STM32 韌體時，再對照 linker script 的 `MEMORY` 區塊，就能看
 **相關觀念**
 
 - [Root filesystem（rootfs）](rootfs.md)
+- [Linux 的三層位址](virtual-vs-physical-address.md)：MCU 的 `.map` 在 Linux 對應什麼、實體位址看得到嗎
 - [Pi 5 的開機鏈](pi5-boot-chain.md)
 - [SD 卡裝置名稱](sd-card-device-names.md)：`mmcblk0p2` 這個名字是怎麼來的
 

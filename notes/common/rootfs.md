@@ -65,6 +65,28 @@ Linux 的目錄配置遵循 FHS（Filesystem Hierarchy Standard），所以你�
 | `VFS: Unable to mount root fs` | `root=` 指錯分割區，或 kernel 缺少該檔案系統的驅動 |
 | `No working init found` | rootfs 掛上了，但裡面沒有 `/sbin/init`，或它無法執行（例如架構不對） |
 
+### Linux 是一棵樹，mount 把其他檔案系統接上來
+
+Windows 每個磁碟一個代號（`C:`、`D:`）；Linux 只有**一棵樹**，從 `/` 開始。rootfs 是這棵樹的樹幹，其他檔案系統（另一個分割區、USB 隨身碟、kernel 的虛擬檔案系統）都要 **mount** 到樹上的某個目錄，才看得到。
+
+```mermaid
+flowchart TB
+    ROOT["/ ← rootfs（mmcblk0p2, ext4）"]
+    ROOT --> BIN["/bin /etc /usr /var …<br/>存在 rootfs 裡"]
+    ROOT --> BOOT["/boot ← mount mmcblk0p1（vfat）<br/>config.txt、kernel"]
+    ROOT --> PROC["/proc ← mount proc<br/>行程資訊，kernel 即時產生"]
+    ROOT --> SYS["/sys ← mount sysfs<br/>裝置與驅動"]
+    ROOT --> DEV["/dev ← mount devtmpfs<br/>裝置節點：ttyAMA0、mmcblk0…"]
+    ROOT --> RUN["/run、/tmp ← mount tmpfs<br/>存在 RAM，重開就消失"]
+```
+
+同一棵樹裡的目錄，背後可能是完全不同的東西：磁碟分割區、RAM、kernel 產生的資訊。對程式來說都一樣是「讀寫檔案」。這就是 Unix「一切皆檔案」的意思：M2 的 driver 會在 `/dev` 下建立一個字元裝置，daemon 用 `open()`、`read()` 就能收 STM32 的資料，跟讀一般檔案一樣。
+
+| 指令 | 意思 | 為什麼要打 |
+|---|---|---|
+| `findmnt` | 以樹狀列出所有 mount | 看你主機上這棵樹是由哪些檔案系統拼起來的 |
+| `findmnt -t proc,sysfs,devtmpfs,tmpfs` | 只列出這幾種虛擬檔案系統 | 確認 `/proc`、`/sys`、`/dev`、`/run` 不是存在磁碟上 |
+
 ### 為什麼 `/proc`、`/sys`、`/dev` 是空的
 
 這些目錄的內容不是存在磁碟上的檔案，而是 kernel 即時產生的資訊：`/proc` 是行程資訊，`/sys` 是裝置與驅動，`/dev` 是裝置節點（例如之後 M2 的 STM32 字元裝置）。rootfs 只需要提供空目錄當掛載點，開機後 init 會把 `proc`、`sysfs`、`devtmpfs` 掛上去。所以把 rootfs 打包成映像時，這些目錄是空的也完全正常。
@@ -114,6 +136,7 @@ $ du -sh /usr
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
 - [MCU 用位址，Linux 用名字](mcu-vs-linux-boot-addressing.md)：kernel 怎麼找到 rootfs，和 MCU 的差別
+- [Linux 的三層位址](virtual-vs-physical-address.md)：檔案背後的區塊、記憶體位址
 - [Pi 5 的開機鏈](pi5-boot-chain.md)：kernel 依 `root=` 掛上 rootfs
 - [SD 卡裝置名稱](sd-card-device-names.md)：為什麼是 `/dev/mmcblk0p2`
 - [映像式系統 vs 套件管理](image-based-system.md)：rootfs 的內容在什麼時候決定

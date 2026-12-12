@@ -42,6 +42,7 @@ flowchart LR
 | [嵌入式 Linux 的四大件](../../common/embedded-linux-components.md) | 四件各自解決什麼問題、怎麼用症狀縮小範圍 |
 | [Root filesystem（rootfs）](../../common/rootfs.md) | 掛在 `/` 的檔案系統；和主機 Ubuntu 的 `/` 是同一個概念（課後提問補充） |
 | [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md) | rootfs 不是固定位址的起始區（課後提問補充） |
+| [Linux 的三層位址](../../common/virtual-vs-physical-address.md) | 實體位址由 kernel 管理，root 看得到，driver 開發者改得到（課後提問補充） |
 | [交叉編譯](../../common/cross-compilation.md) | host、target、tuple、sysroot |
 | [映像式系統 vs 套件管理](../../common/image-based-system.md) | 系統內容「何時、何處」決定 |
 | [Pi 5 的開機鏈](../../common/pi5-boot-chain.md) | 每一階段在哪裡、為什麼要分階段 |
@@ -78,3 +79,10 @@ flowchart LR
 
 - 對的部分：SD 卡切成 boot、rootfs 幾塊，和 MCU flash 切成 bootloader、app、data 是同一種規劃；M4 的 A/B rootfs 就像 MCU 的雙 bank。
 - 不對的部分：Linux 不靠固定位址。kernel 依名字 `root=/dev/mmcblk0p2` 查 MBR 分割表找到分割區，再透過 ext4 依路徑找到 `/sbin/init`，讀進 RAM 執行。rootfs 不是「起始區」；真正的起點是 `/sbin/init` 這個檔案。分割區起點也只是 SD 卡提供的邏輯位址，不是 physical address。→ [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md)
+
+**MCU 靠 flash 固定位址找 function（看 `.map` 就知道）；Linux 可以想成一個大型樹狀檔案系統，root 指向系統根目錄；physical 那邊 kernel 處理好了，我們改不到、也看不到嗎？** 前兩點 ✅，第三點 ⚠️
+
+- `.map`：對。Cortex-M 沒有 MMU，`.map` 裡的位址就是實體位址。Linux 也有對應的東西（kernel 的 `System.map`、執行時的 `/proc/<pid>/maps`），但裡面大多是虛擬位址。
+- 樹狀檔案系統：對，而且只有一棵樹。rootfs 是樹幹，其他檔案系統（boot 分割區、`/proc`、`/sys`、`/dev`）用 mount 接到樹上。→ [rootfs](../../common/rootfs.md)「Linux 是一棵樹」
+- 看不到、改不到：**大多看得到，只是要有權限**。虛擬位址任何人都看得到；實體位址要 root（一般使用者看 `/proc/iomem` 全是 0）；檔案存在哪些區塊，用 `filefrag` 就看得到；只有 SD 卡內部 NAND 的位置完全看不到。一般程式改不到實體位址是 MMU 刻意提供的保護；寫 kernel、Device Tree 的人改得到，M2 就會碰到。→ [Linux 的三層位址](../../common/virtual-vs-physical-address.md)
+
