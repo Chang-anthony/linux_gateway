@@ -1,6 +1,6 @@
 # 映像式系統 vs 套件管理：Buildroot 與 apt 的根本差別
 
-> 來源：M0 L0 自我檢查第 3 題（docs/m0-guide.md）。2026-12-12。
+> 來源：[M0 L0](../m0/l0-big-picture/README.md) 自我檢查第 3 題。2026-12-12。
 
 ## 重點
 
@@ -37,8 +37,18 @@
 
 **為什麼這個專案適合 Buildroot：** 我們要學的就是「系統是怎麼組起來的」，而且 M4 要做整機映像 OTA。在 apt 系統上，這兩件事都會被隱藏起來。
 
-## 延伸
+## 相關
+
+**用在哪幾課**
+
+- [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：自我檢查第 3 題
+- 之後：M0 L4 defconfig 就是系統的「原始碼」；M4 整機映像 OTA
+
+**相關觀念**
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [用 git submodule 固定上游版本](../m0/l1-pin-buildroot/git-submodule-pinning.md)：可重現建置的另一半
+
+**文件**
+
 - [PLAN.md](../../PLAN.md) M4 OTA 更新
-- [docs/m0-guide.md](../../docs/m0-guide.md) L0「為什麼用 Buildroot」

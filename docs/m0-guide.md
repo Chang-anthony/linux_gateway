@@ -9,21 +9,24 @@
 - 指令由你自己打，把輸出貼給 Claude 解讀。看不懂的輸出不要跳過，那通常就是要學的地方。
 - 自我檢查的問題答得出來，才進下一課。答不出來就回頭看「觀念」或問。
 - 長時間建置、燒錄 SD 卡、安裝套件，都是你自己決定什麼時候做。
+- 每上完一課，課程筆記與觀念筆記記在 [notes/](../notes/README.md)，下表的「筆記」欄連過去。
 
-| 課 | 主題 | 對應 m0-buildroot.md | 大約時間 |
-|---|---|---|---|
-| [L0](#l0嵌入式-linux-的全貌) | 嵌入式 Linux 的全貌 | — | 30 分鐘閱讀 |
-| [L1](#l1host-環境與固定-buildroot-版本) | Host 環境與固定 Buildroot 版本 | 步驟 1–2 | 20 分鐘 |
-| [L2](#l2先建一次純上游映像) | 先建一次純上游映像 | 步驟 3 | 1 小時（多數在等） |
-| [L3](#l3燒錄與第一次開機) | 燒錄與第一次開機 | 步驟 3、8、9 | 45 分鐘 |
-| [L4](#l4br2-external-與自己的-defconfig) | br2-external 與自己的 defconfig | 步驟 4–5 | 1 小時 |
-| [L5](#l5board-檔案overlaypost-buildpost-image) | Board 檔案：overlay、post-build、post-image | 步驟 6 | 1.5 小時 |
-| [L6](#l6一條-make燒錄驗收) | 一條 make、燒錄、驗收 | 步驟 7–9 | 1.5 小時 |
-| [L7](#l7文件與收尾) | 文件與收尾 | 步驟 10 | 30 分鐘 |
+| 課 | 主題 | 對應 m0-buildroot.md | 大約時間 | 筆記 |
+|---|---|---|---|---|
+| [L0](#l0嵌入式-linux-的全貌) | 嵌入式 Linux 的全貌 | — | 30 分鐘閱讀 | [L0 筆記](../notes/m0/l0-big-picture/README.md) |
+| [L1](#l1host-環境與固定-buildroot-版本) | Host 環境與固定 Buildroot 版本 | 步驟 1–2 | 20 分鐘 | [L1 筆記](../notes/m0/l1-pin-buildroot/README.md) |
+| [L2](#l2先建一次純上游映像) | 先建一次純上游映像 | 步驟 3 | 1 小時（多數在等） |  |
+| [L3](#l3燒錄與第一次開機) | 燒錄與第一次開機 | 步驟 3、8、9 | 45 分鐘 |  |
+| [L4](#l4br2-external-與自己的-defconfig) | br2-external 與自己的 defconfig | 步驟 4–5 | 1 小時 |  |
+| [L5](#l5board-檔案overlaypost-buildpost-image) | Board 檔案：overlay、post-build、post-image | 步驟 6 | 1.5 小時 |  |
+| [L6](#l6一條-make燒錄驗收) | 一條 make、燒錄、驗收 | 步驟 7–9 | 1.5 小時 |  |
+| [L7](#l7文件與收尾) | 文件與收尾 | 步驟 10 | 30 分鐘 |  |
 
 ---
 
 ## L0：嵌入式 Linux 的全貌
+
+> 課程筆記：[l0-big-picture](../notes/m0/l0-big-picture/README.md)
 
 ### 觀念
 
@@ -73,6 +76,8 @@ Buildroot 的核心想法：**映像是建置的產物，不是在板子上一�
 ---
 
 ## L1：Host 環境與固定 Buildroot 版本
+
+> 課程筆記：[l1-pin-buildroot](../notes/m0/l1-pin-buildroot/README.md)
 
 ### 觀念
 

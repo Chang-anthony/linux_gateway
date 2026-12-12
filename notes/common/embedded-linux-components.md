@@ -1,6 +1,6 @@
 # 嵌入式 Linux 的四大件
 
-> 來源：M0 L0（docs/m0-guide.md）。2026-12-12。
+> 來源：[M0 L0](../m0/l0-big-picture/README.md)。2026-12-12。
 
 ## 重點
 
@@ -34,8 +34,19 @@
 
 **跟 PC 對照：** PC 也是同樣四件。BIOS/UEFI + GRUB 是 bootloader，`/boot/vmlinuz` 是 kernel，`/` 是 rootfs，toolchain 就是發行版拿來編套件的 gcc。差別是在 PC 上這些都由發行版替你決定好；在嵌入式系統，四件都是你自己選、自己建的。
 
-## 延伸
+## 相關
 
-- [Pi 5 的開機鏈](../boot-and-storage/pi5-boot-chain.md)
+**用在哪幾課**
+
+- [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：第一次介紹
+- 之後：M0 L3 讀開機 log、判斷卡在哪一件
+
+**相關觀念**
+
+- [Pi 5 的開機鏈](pi5-boot-chain.md)
 - [交叉編譯](cross-compilation.md)
+- [映像式系統 vs 套件管理](image-based-system.md)
+
+**文件**
+
 - [docs/architecture.md](../../docs/architecture.md) 圖 1、圖 2

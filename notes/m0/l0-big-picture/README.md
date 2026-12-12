@@ -1,0 +1,44 @@
+# M0 L0：嵌入式 Linux 的全貌
+
+> 狀態：完成（2026-12-12）。講義：[docs/m0-guide.md L0](../../../docs/m0-guide.md#l0嵌入式-linux-的全貌)。
+> 下一課：[L1 固定 Buildroot 版本](../l1-pin-buildroot/README.md)
+
+## 這課學到什麼
+
+- 嵌入式 Linux = toolchain + bootloader + kernel + rootfs，除錯時先判斷是哪一件的問題。
+- host（x86 主機）負責編譯，target（Pi 5）負責執行；兩者的指令集和 C 函式庫都不同，所以要用交叉編譯。
+- Buildroot 在建置時就決定系統裡有什麼，整個系統可以從 git 重建；apt 則是在板子上執行時才安裝。
+- Pi 5 開機：BootROM → EEPROM bootloader → `config.txt` → kernel → init。
+
+## 觀念筆記
+
+這課用到的觀念都會在之後的課程反覆出現，所以都放在 `common/`：
+
+| 觀念 | 一句話 |
+|---|---|
+| [嵌入式 Linux 的四大件](../../common/embedded-linux-components.md) | 四件各自解決什麼問題、怎麼用症狀縮小範圍 |
+| [交叉編譯](../../common/cross-compilation.md) | host、target、tuple、sysroot |
+| [映像式系統 vs 套件管理](../../common/image-based-system.md) | 系統內容「何時、何處」決定 |
+| [Pi 5 的開機鏈](../../common/pi5-boot-chain.md) | 每一階段在哪裡、為什麼要分階段 |
+
+## 自我檢查問答
+
+**1. 四大件是什麼？Pi 5 的 bootloader 是哪一個？** ✅
+
+- 我的回答：Toolchain、Bootloader、Kernel、Rootfs。Bootloader 是 Pi 5 自己的 EEPROM 出廠設定，從這裡決定要透過 USB 還是 SD 開機。
+- 補充：EEPROM bootloader 之前還有一層燒死在 SoC 裡的 **BootROM**，它唯一的工作就是把 EEPROM bootloader 載起來。開機媒體的選擇由 `BOOT_ORDER` 決定。→ [Pi 5 的開機鏈](../../common/pi5-boot-chain.md)
+
+**2. host 和 target 差在哪？為什麼不能直接用 Ubuntu 的 gcc？** ✅ 需補充
+
+- 我的回答：平台不同，Pi 通常是 ARM，主機通常是 x86，編譯器產生的指令集不一樣。
+- 補充：就算兩邊都是 ARM 也不行，因為程式要連結 **target 的 C 函式庫與標頭檔**（sysroot）。用錯的話會出現 `Exec format error` 或 `GLIBC_2.xx not found`。→ [交叉編譯](../../common/cross-compilation.md)
+
+**3. `apt install mosquitto` 和在 Buildroot 加 mosquitto 差在哪？** ⚠️ 漏了關鍵
+
+- 我的回答：Buildroot 比較輕量化，可以高度客製化需要的軟體。
+- 訂正：「輕量、可客製」是結果，不是原因。根本差別在於**系統內容什麼時候、在哪裡決定**：apt 是在板子上、執行時一個一個裝 Debian 預先編好的 binary；Buildroot 是在主機上、建置時從原始碼編進映像，系統狀態存在 git 裡，可以重現、可以回滾。→ [映像式系統 vs 套件管理](../../common/image-based-system.md)
+
+**4. Pi 5 開機時，第一個讀 SD 卡的是誰？讀的第一個檔案是什麼？** ✅
+
+- 我的回答：板上的 bootloader，它會解析 `config.txt`。
+- 補充：精確地說是 EEPROM bootloader。BootROM 只讀 EEPROM，不讀 SD 卡。

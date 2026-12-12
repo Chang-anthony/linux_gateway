@@ -1,6 +1,6 @@
 # Buildroot 的發行週期與 LTS
 
-> 來源：M0 L1 挑選 Buildroot 版本（docs/m0-guide.md）。2026-12-12。
+> 來源：[M0 L1](README.md) 挑選 Buildroot 版本。2026-12-12。
 
 ## 重點
 
@@ -36,8 +36,17 @@ $ git -C buildroot tag -l '2026.02*'
 2026.02.3        ← 我們選的（目前最新）
 ```
 
-## 延伸
+## 相關
+
+**用在哪幾課**
+
+- [M0 L1 固定 Buildroot 版本](README.md)
+
+**相關觀念**
 
 - [用 git submodule 固定上游版本](git-submodule-pinning.md)
+
+**文件**
+
 - Buildroot 下載頁：https://buildroot.org/download.html
-- Buildroot manual 的「Release Engineering」與 `CHANGES` 檔（`buildroot/CHANGES`）
+- Buildroot manual 的「Release Engineering」與 `buildroot/CHANGES`

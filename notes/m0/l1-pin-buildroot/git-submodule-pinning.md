@@ -1,6 +1,6 @@
 # 用 git submodule 固定上游版本
 
-> 來源：M0 L1 加入 Buildroot submodule（docs/m0-guide.md）。2026-12-12。
+> 來源：[M0 L1](README.md) 加入 Buildroot submodule。2026-12-12。
 
 ## 重點
 
@@ -52,8 +52,18 @@ git add buildroot          # 主 repo 記錄新的 hash
 git commit -m "Update Buildroot to 2026.02.4"
 ```
 
-## 延伸
+## 相關
+
+**用在哪幾課**
+
+- [M0 L1 固定 Buildroot 版本](README.md)
+- 之後：M0 L6 全新 clone 測試（`git clone --recursive`）；升級 Buildroot 小版號時
+
+**相關觀念**
 
 - [Buildroot 的發行週期與 LTS](buildroot-releases.md)
-- [docs/m0-guide.md](../../docs/m0-guide.md) L1
+- [映像式系統 vs 套件管理](../../common/image-based-system.md)
+
+**文件**
+
 - `git help submodule`

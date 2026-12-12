@@ -1,6 +1,6 @@
 # SD 卡在 Linux 的裝置名稱：`/dev/sdX` 與 `/dev/mmcblk0`
 
-> 來源：M0 L3 燒錄（docs/m0-guide.md）。改用 microSD USB 讀卡機燒錄時整理。2026-12-12。
+> 來源：M0 L3 燒錄（[docs/m0-guide.md](../../docs/m0-guide.md#l3燒錄與第一次開機)）。改用 microSD USB 讀卡機燒錄時整理。2026-12-12。
 
 ## 重點
 
@@ -38,7 +38,19 @@ mmcblk0      29.7G
 
 `TRAN` 欄顯示 `usb` 是另一個確認讀卡機的好依據。
 
-## 延伸
+## 相關
 
-- [docs/m0-guide.md](../../docs/m0-guide.md) L3 燒錄
-- [docs/architecture.md](../../docs/architecture.md) SD 卡分割區配置
+**用在哪幾課**
+
+- M0 L3 燒錄：用 `lsblk` 找出讀卡機上的 `/dev/sdX`（課程筆記待 L3 上課時建立）
+- M0 L5 寫 `cmdline.txt` 的 `root=/dev/mmcblk0p2`
+- M0 L6 每次重新燒錄
+
+**相關觀念**
+
+- [Pi 5 的開機鏈](pi5-boot-chain.md)
+
+**文件**
+
+- [docs/m0-guide.md](../../docs/m0-guide.md#l3燒錄與第一次開機) L3
+- [docs/architecture.md](../../docs/architecture.md#4-sd-卡分割區配置) SD 卡分割區配置

@@ -30,12 +30,13 @@ linux/kernel-module/   serdev driver for the STM32 link
 linux/daemon/          gateway daemon
 linux/ota-tool/        OTA update tool
 docs/                  milestone plans, hardware, protocol, architecture
-notes/                 learning notes by topic: one fundamental concept per file, with the why
+notes/                 learning notes by lesson (notes/m0/l1-…/), shared concepts in notes/common/
 output/                build output, not committed
 ```
 
 ## Workflow
 
+- **Teaching mode.** Anthony is learning as he goes: work one lesson at a time from the milestone guide (`docs/mN-guide.md`). Explain the concept first, give the commands, and let Anthony run them himself; then read the output he pastes back and check it. Move on only after he answers the lesson's self-check questions, and record the lesson in `notes/` (see Learning notes).
 - **Plan first.** Before starting a milestone, write its detailed plan in `docs/` (for example `docs/m0-buildroot.md`), then link it from the matching PLAN.md section.
 - **Branches.** Do milestone work on a `feat/<topic>` branch cut from `main` (for example `feat/boot` for M0). `main` holds plans, docs, and finished milestones.
 - **Commits.** Commit locally in small, focused steps, with imperative English subject lines. **Never push** or open a PR unless Anthony asks.
@@ -47,16 +48,18 @@ output/                build output, not committed
 
 ## Learning notes
 
-This is a learning project, so every working session also records the fundamental concepts it touches in `notes/`.
+This is a learning project, so every working session also records the fundamental concepts it touches in `notes/`, organized by lesson. See [notes/README.md](notes/README.md) for the index and full rules.
 
 - **When.** Whenever a step relies on a concept worth understanding (how the boot chain works, why a device gets a given name, why Buildroot does X), write or update a note in the same session. Do not wait to be asked.
-- **One concept per file, grouped by topic.** `notes/<topic>/<concept>.md`, both in kebab-case (for example `notes/boot-and-storage/pi5-boot-chain.md`). Reuse an existing topic folder when one fits. If a note on the concept exists, extend it instead of starting a new one.
-- **Format** (template in [notes/_template.md](notes/_template.md)):
+- **Lesson notes.** Each lesson of a milestone guide (for example `docs/m0-guide.md` L0–L7) gets a folder `notes/<milestone>/<lN-topic>/` (for example `notes/m0/l1-pin-buildroot/`). Its `README.md` follows [notes/_lesson-template.md](notes/_lesson-template.md): what was done, key points, the concepts used, and Anthony's self-check answers recorded as given, with corrections.
+- **Concept notes.** One concept per file, kebab-case, following [notes/_template.md](notes/_template.md):
   - **重點**: 3–5 concise bullets, enough to recall the whole idea at a glance.
   - **為什麼**: a detailed explanation of *why* it works this way: what problem the design solves, what breaks without it, and the trade-offs. Add a minimal example or command output when it helps.
-  - Where it came up (milestone and step) and the date; links to related docs.
-- **Concepts, not procedures.** Step-by-step instructions belong in `docs/`; notes explain the reasoning behind them. Link between the two.
-- **Index.** Add each new note to the index table in `notes/README.md`, under its topic.
+  - **相關**: the lessons that use it, related concepts, docs.
+- **Where concept notes go.** Used by one lesson only: in that lesson's folder. Used by two or more lessons: in `notes/common/`. When a lesson-local concept is needed by a second lesson, move it to `common/` and update every link. If a note on the concept exists, extend it instead of starting a new one.
+- **Cross-links.** Lesson notes link to the concepts they use; concept notes list the lessons that use them; lesson notes link to the previous and next lesson; each lesson in the milestone guide links to its lesson note.
+- **Concepts, not procedures.** Step-by-step instructions belong in `docs/`; notes explain the reasoning behind them.
+- **Index.** Update the lesson table and the common-concepts table in `notes/README.md`.
 - **Commit** notes with the work that produced them, or as their own small commit.
 
 ## Language
@@ -70,7 +73,8 @@ This is a learning project, so every working session also records the fundamenta
 
 These are in PLAN.md and the milestone plans. Follow them unless Anthony changes them.
 
-- Buildroot 2026.02.x as a submodule, based on `raspberrypi5_defconfig`; out-of-tree build into `output/`
+- Buildroot 2026.02.x as a submodule (pinned at 2026.02.3), based on `raspberrypi5_defconfig`; out-of-tree build into `output/`
+- Toolchain: not decided yet. The upstream defconfig uses the external Bootlin toolchain; decide in M0 L4 (recommended: keep it)
 - Init: systemd (confirmed 2026-12-09); console on the Pi 5 debug UART via a Raspberry Pi Debug Probe
 - Boot: Pi 5 native firmware; no U-Boot until M4 decides the A/B scheme
 - Upstream: MQTT (local Mosquitto); daemon in C; OTA with RAUC or SWUpdate

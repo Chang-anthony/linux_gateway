@@ -1,35 +1,50 @@
 # 學習筆記
 
-做這個專案時學到的基礎觀念。每篇只講一個觀念，重點是「**為什麼**是這樣」；操作步驟放在 [docs/](../docs/)。
+做這個專案時學到的基礎觀念，**依課程整理**。重點是「**為什麼**是這樣」；操作步驟放在 [docs/](../docs/)。
 
-## 索引
+```
+notes/
+├── README.md                 本頁：課程索引 + 共同觀念索引
+├── _template.md              觀念筆記範本
+├── _lesson-template.md       課程筆記範本
+├── common/                   兩課以上會用到的共同觀念
+└── m0/                       M0 各課
+    ├── l0-big-picture/       README.md = 課程筆記；只在這課用到的觀念也放這裡
+    └── l1-pin-buildroot/
+```
 
-### 嵌入式 Linux 基礎 — [embedded-linux/](embedded-linux/)
+## 依課程
 
-| 筆記 | 一句話 | 來源 |
+### M0：Buildroot 與 Pi 5 開機（講義：[docs/m0-guide.md](../docs/m0-guide.md)）
+
+| 課 | 課程筆記 | 這課的觀念 | 狀態 |
+|---|---|---|---|
+| L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
+| L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md) | 完成 |
+| L2 | 純上游建置 | | 下一課 |
+| L3 | 燒錄與第一次開機 | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)（先寫好的） | |
+| L4 | br2-external 與 defconfig | | |
+| L5 | Board 檔案 | | |
+| L6 | 一條 make、燒錄、驗收 | | |
+| L7 | 文件與收尾 | | |
+
+## 共同觀念（[common/](common/)）
+
+| 觀念 | 一句話 | 用在 |
 |---|---|---|
-| [四大件](embedded-linux/embedded-linux-components.md) | toolchain、bootloader、kernel、rootfs，除錯先判斷是哪一件 | M0 L0 |
-| [交叉編譯](embedded-linux/cross-compilation.md) | host 與 target、tuple、sysroot，為什麼不能用 Ubuntu 的 gcc | M0 L0 |
-| [映像式系統 vs 套件管理](embedded-linux/image-based-system.md) | Buildroot 和 apt 差在系統內容「何時、何處」決定 | M0 L0 |
-
-### 建置系統與版本管理 — [build-system/](build-system/)
-
-| 筆記 | 一句話 | 來源 |
-|---|---|---|
-| [git submodule 固定上游版本](build-system/git-submodule-pinning.md) | `.gitmodules` 記 URL，gitlink 記 commit hash | M0 L1 |
-| [Buildroot 發行週期與 LTS](build-system/buildroot-releases.md) | 每季一版，`.02` 是 LTS，只升小版號 | M0 L1 |
-
-### 開機與儲存 — [boot-and-storage/](boot-and-storage/)
-
-| 筆記 | 一句話 | 來源 |
-|---|---|---|
-| [Pi 5 開機鏈](boot-and-storage/pi5-boot-chain.md) | BootROM → EEPROM bootloader → config.txt → kernel → init | M0 L0 |
-| [SD 卡裝置名稱](boot-and-storage/sd-card-device-names.md) | USB 讀卡機是 `/dev/sdX`，內建槽與 Pi 5 上是 `/dev/mmcblk0` | M0 L3 |
+| [嵌入式 Linux 的四大件](common/embedded-linux-components.md) | toolchain、bootloader、kernel、rootfs，除錯先判斷是哪一件 | M0 L0、L3 |
+| [交叉編譯](common/cross-compilation.md) | host 與 target、tuple、sysroot | M0 L0、L2；M1、M3 |
+| [映像式系統 vs 套件管理](common/image-based-system.md) | Buildroot 和 apt 差在系統內容「何時、何處」決定 | M0 L0、L4；M4 |
+| [Pi 5 的開機鏈](common/pi5-boot-chain.md) | BootROM → EEPROM bootloader → config.txt → kernel → init | M0 L0、L3、L5；M4 |
+| [SD 卡裝置名稱](common/sd-card-device-names.md) | USB 讀卡機是 `/dev/sdX`，Pi 5 上是 `/dev/mmcblk0` | M0 L3、L5、L6 |
 
 ## 怎麼寫
 
-- 一個觀念一個檔案，放進對應的主題資料夾：`notes/<主題>/<觀念>.md`，名稱都用英文 kebab-case。沒有合適的主題才開新資料夾（之後預計會有 `kernel/`、`mcu/`、`networking/` 等）。
-- 已經有同一個觀念的筆記，就擴充它，不要另開新檔。
-- 從 [_template.md](_template.md) 複製開始：先寫「重點」，再寫「為什麼」。
-- 寫完把它加進上面的索引表。
-- 用繁體中文；指令、路徑、專有名詞保留原文。
+- **每上一課，就建一個課程資料夾** `notes/<里程碑>/<lN-主題>/`，裡面的 `README.md` 是課程筆記（從 [_lesson-template.md](_lesson-template.md) 開始）：這課做了什麼、學到什麼、觀念連結、自我檢查問答與訂正。
+- **觀念筆記一個觀念一個檔案**，從 [_template.md](_template.md) 開始：
+  - 只在一課用到 → 放在那一課的資料夾。
+  - 兩課以上用到 → 放 `common/`。原本在課程資料夾的觀念，第二次被用到時搬到 `common/`，並更新所有連結。
+  - 已經有同一個觀念的筆記，就擴充它，不要另開新檔。
+- **互相連結**：課程筆記列出它用到的觀念；觀念筆記底部的「相關 → 用在哪幾課」連回課程筆記；課程筆記之間用上一課／下一課串起來；講義 `docs/mN-guide.md` 的每一課連到對應的課程筆記。
+- **索引**：更新本頁的課程表與共同觀念表。
+- 檔名、資料夾名用英文 kebab-case；內容用繁體中文，指令、路徑、專有名詞保留原文。

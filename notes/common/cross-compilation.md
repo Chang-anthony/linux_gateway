@@ -1,6 +1,6 @@
 # 交叉編譯：host、target、toolchain 與 sysroot
 
-> 來源：M0 L0（docs/m0-guide.md）。2026-12-12。
+> 來源：[M0 L0](../m0/l0-big-picture/README.md)。2026-12-12。
 
 ## 重點
 
@@ -42,8 +42,17 @@ $ ./output/target/bin/busybox
 bash: ./output/target/bin/busybox: cannot execute binary file: Exec format error
 ```
 
-## 延伸
+## 相關
+
+**用在哪幾課**
+
+- [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：第一次介紹
+- 之後：M0 L2 用 `file output-upstream/target/bin/busybox` 實際驗證；M1、M3 自己交叉編譯程式
+
+**相關觀念**
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
+
+**文件**
+
 - [docs/architecture.md](../../docs/architecture.md) 圖 3（`output/host/`、`output/staging/`）
-- 實際驗證：M0 L2 建完後執行 `file output-upstream/target/bin/busybox`

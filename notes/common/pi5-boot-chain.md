@@ -1,6 +1,6 @@
 # Pi 5 的開機鏈：BootROM → EEPROM bootloader → kernel
 
-> 來源：M0 L0 自我檢查第 1、4 題（docs/m0-guide.md）。2026-12-12。
+> 來源：[M0 L0](../m0/l0-big-picture/README.md) 自我檢查第 1、4 題。2026-12-12。
 
 ## 重點
 
@@ -37,9 +37,19 @@ BootROM 越小越好：它無法修正，有 bug 就是整批晶片的 bug。所
 
 **跟 PC 對照：** PC 的 UEFI firmware 存在主機板的 SPI flash，等同 Pi 5 的 EEPROM bootloader；GRUB 等同 `config.txt` 加上載入 kernel 的那一段。差別是 Pi 5 不需要 GRUB 這一層，EEPROM bootloader 自己就能直接載入 Linux kernel。這也是 M0 不用 U-Boot 的原因：多一層就多一個要設定、要除錯的東西。M4 要做 A/B 切換時，才會評估 Pi 的 `tryboot` 機制夠不夠用、要不要加 U-Boot。
 
-## 延伸
+## 相關
 
-- [嵌入式 Linux 的四大件](../embedded-linux/embedded-linux-components.md)
-- [SD 卡在 Linux 的裝置名稱](sd-card-device-names.md)（`root=/dev/mmcblk0p2` 的由來）
+**用在哪幾課**
+
+- [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：自我檢查第 1、4 題
+- 之後：M0 L3 對照開機 log；M0 L5 寫 `config.txt`、`cmdline.txt`；M4 決定 tryboot 或 U-Boot
+
+**相關觀念**
+
+- [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [SD 卡在 Linux 的裝置名稱](sd-card-device-names.md)：`root=/dev/mmcblk0p2` 的由來
+
+**文件**
+
 - [docs/architecture.md](../../docs/architecture.md) 圖 2：Pi 5 開機流程
 - [Raspberry Pi：bootloader 與 EEPROM 設定](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)
