@@ -63,6 +63,7 @@ toolchain 只待在主機上，用來產生另外三件；開機時是 ②→③
 
 **相關觀念**
 
+- [Root filesystem（rootfs）](rootfs.md)：第四件的詳細說明
 - [Pi 5 的開機鏈](pi5-boot-chain.md)
 - [交叉編譯](cross-compilation.md)
 - [映像式系統 vs 套件管理](image-based-system.md)

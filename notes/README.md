@@ -19,7 +19,7 @@ notes/
 
 | 課 | 課程筆記 | 這課的觀念 | 狀態 |
 |---|---|---|---|
-| L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
+| L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[rootfs](common/rootfs.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
 | L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md)、[make 目標與建置步驟](m0/l1-pin-buildroot/buildroot-make-targets.md) | 完成 |
 | L2 | 純上游建置 | | 下一課 |
 | L3 | 燒錄與第一次開機 | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)（先寫好的） | |
@@ -33,6 +33,7 @@ notes/
 | 觀念 | 一句話 | 用在 |
 |---|---|---|
 | [嵌入式 Linux 的四大件](common/embedded-linux-components.md) | toolchain、bootloader、kernel、rootfs，除錯先判斷是哪一件 | M0 L0、L3 |
+| [Root filesystem（rootfs）](common/rootfs.md) | 掛在 `/` 的檔案系統，kernel 以外的整個系統 | M0 L0、L2–L5；M4、M5 |
 | [交叉編譯](common/cross-compilation.md) | host 與 target、tuple、sysroot | M0 L0、L2；M1、M3 |
 | [映像式系統 vs 套件管理](common/image-based-system.md) | Buildroot 和 apt 差在系統內容「何時、何處」決定 | M0 L0、L4；M4 |
 | [Pi 5 的開機鏈](common/pi5-boot-chain.md) | BootROM → EEPROM bootloader → config.txt → kernel → init | M0 L0、L3、L5；M4 |

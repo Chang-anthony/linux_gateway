@@ -40,6 +40,7 @@ flowchart LR
 | 觀念 | 一句話 |
 |---|---|
 | [嵌入式 Linux 的四大件](../../common/embedded-linux-components.md) | 四件各自解決什麼問題、怎麼用症狀縮小範圍 |
+| [Root filesystem（rootfs）](../../common/rootfs.md) | 掛在 `/` 的檔案系統；和主機 Ubuntu 的 `/` 是同一個概念（課後提問補充） |
 | [交叉編譯](../../common/cross-compilation.md) | host、target、tuple、sysroot |
 | [映像式系統 vs 套件管理](../../common/image-based-system.md) | 系統內容「何時、何處」決定 |
 | [Pi 5 的開機鏈](../../common/pi5-boot-chain.md) | 每一階段在哪裡、為什麼要分階段 |
