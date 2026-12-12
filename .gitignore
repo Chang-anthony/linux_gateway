@@ -1,0 +1,6 @@
+# Buildroot build output and logs (output/, output-upstream/, output*.log)
+/output*/
+/output*.log
+
+# Reference material downloaded for reading (available upstream)
+/docs/buildroot/
