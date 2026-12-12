@@ -37,6 +37,28 @@ flowchart TB
 - 不直接複製原始碼的原因：上游和自己的修改分開、升級只要改一個 hash、來源可追溯、主 repo 保持很小。
 - Buildroot 每年的 `.02` 是 LTS，只升小版號；`-rc` 版不要用。
 
+## 指令解說
+
+```mermaid
+flowchart LR
+    A["git submodule add<br/>clone 上游 + 記錄 URL"] --> B["git tag -l<br/>看有哪些版本"] --> C["git checkout 2026.02.3<br/>切到選定版本"] --> D["git submodule status<br/>確認固定在哪"] --> E["git add + commit<br/>把 gitlink 存進主 repo"]
+```
+
+前四步都是在**準備** submodule，直到最後的 commit，主 repo 才真正記住「用哪一版」。
+
+| 指令 | 意思 | 為什麼要打 |
+|---|---|---|
+| `git status` | 顯示目前分支與未 commit 的變更 | 開始前確認在 `feat/boot`、工作區乾淨，避免把無關的變更混進 submodule 的 commit |
+| `git submodule add <URL> buildroot` | clone 上游到 `buildroot/`，並建立 `.gitmodules` 記錄 path 與 URL | 把 Buildroot 以 submodule 形式引入，而不是複製原始碼 |
+| `git -C buildroot tag -l '2026.02*'` | `-C buildroot` 在 submodule 裡執行 git；`tag -l` 列出符合 pattern 的 tag | 看 2026.02 LTS 有哪些小版號，挑最新的；同時分辨正式版、`-rc` 測試版、修補版 |
+| `git -C buildroot checkout 2026.02.3` | 把 submodule 切到這個 tag 指向的 commit | `submodule add` 預設停在上游 master，必須切到我們要固定的版本 |
+| `git submodule status` | 列出每個 submodule 的 commit 與 describe 出來的名稱 | 確認固定在 `2026.02.3`；開頭的空白、`-`、`+` 代表狀態 |
+| `ls buildroot/configs/raspberrypi5_defconfig` | 確認檔案存在 | 確認這個版本支援 Pi 5，L2 要用它 |
+| `ls buildroot/board/raspberrypi5/ …` | 列出 board 檔案 | 先知道 Pi 的 board 檔案在哪，L2 會細讀 |
+| `make -C buildroot help \| head -40` | `-C` 切到 buildroot 執行 make；`help` 列出可用目標；`\| head -40` 只看前 40 行 | 確認 Buildroot 能正常執行，並認識有哪些目標（見 [make 目標](buildroot-make-targets.md)） |
+| `git add .gitmodules buildroot` | 把 `.gitmodules` 和 gitlink（不是 Buildroot 的檔案）加入暫存區 | 讓主 repo 記錄 URL 與 commit hash |
+| `git commit -m "Add Buildroot 2026.02.3 as a submodule"` | 建立 commit | 版本固定從這一刻起生效，別人 clone 後會拿到同一版 |
+
 ## 觀念筆記
 
 只在這課用到的觀念，放在這個資料夾：

@@ -36,7 +36,7 @@ output/                build output, not committed
 
 ## Workflow
 
-- **Teaching mode.** Anthony is learning as he goes: work one lesson at a time from the milestone guide (`docs/mN-guide.md`). Explain the concept first, give the commands, and let Anthony run them himself; then read the output he pastes back and check it. Move on only after he answers the lesson's self-check questions, and record the lesson in `notes/` (see Learning notes).
+- **Teaching mode.** Anthony is learning as he goes: work one lesson at a time from the milestone guide (`docs/mN-guide.md`). Explain the concept first, give the commands, and let Anthony run them himself. **Every command comes with what it means and why we run it**: break it into its parts (options, paths, pipes) and say what each does, then why this step is needed now and what to look for in the output. Before starting a lesson, make sure its commands in the guide are explained this way; then read the output he pastes back and check it. Move on only after he answers the lesson's self-check questions, and record the lesson in `notes/` (see Learning notes).
 - **Plan first.** Before starting a milestone, write its detailed plan in `docs/` (for example `docs/m0-buildroot.md`), then link it from the matching PLAN.md section.
 - **Branches.** Do milestone work on a `feat/<topic>` branch cut from `main` (for example `feat/boot` for M0). `main` holds plans, docs, and finished milestones.
 - **Commits.** Commit locally in small, focused steps, with imperative English subject lines. **Never push** or open a PR unless Anthony asks.

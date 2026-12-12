@@ -7,6 +7,7 @@
 
 - 一次一課。每課的格式固定：**觀念 → 你要打的指令 → 預期結果 → 常見坑 → 自我檢查**。
 - 指令由你自己打，把輸出貼給 Claude 解讀。看不懂的輸出不要跳過，那通常就是要學的地方。
+- 每條指令都附「意思」（每個部分在做什麼）和「為什麼要打」。只知道要打、不知道為什麼的指令，就先停下來問。
 - 自我檢查的問題答得出來，才進下一課。答不出來就回頭看「觀念」或問。
 - 長時間建置、燒錄 SD 卡、安裝套件，都是你自己決定什麼時候做。
 - 每上完一課，課程筆記與觀念筆記記在 [notes/](../notes/README.md)，下表的「筆記」欄連過去。
@@ -145,45 +146,165 @@ git commit -m "Add Buildroot 2026.02.<x> as a submodule"
 
 ### 你要打的指令
 
+這課分三段：**設定 → 建置 → 閱讀與檢查產物**。先看整體，再逐條解釋。
+
+```mermaid
+flowchart LR
+    E["① export BR2_DL_DIR<br/>告訴 Buildroot 下載放哪"] --> D["② make … raspberrypi5_defconfig<br/>產生 output-upstream/.config"]
+    D --> B["③ make（建置）<br/>下載 → 編譯 → 打包"]
+    B --> I["output-upstream/images/<br/>sdcard.img"]
+    B --> L["output-upstream.log<br/>完整建置紀錄"]
+    E -.->|"原始碼存到"| DL["~/.cache/buildroot/dl/<br/>砍掉 output 也不會不見"]
+    B -.->|"讀取／寫入"| DL
+```
+
+① 和 ② 只花幾秒，③ 才是那 20–40 分鐘。建置期間做「閱讀」那一段。
+
+#### ① 設定下載快取的位置
+
 ```bash
 export BR2_DL_DIR=$HOME/.cache/buildroot/dl
+```
 
+| 部分 | 意思 |
+|---|---|
+| `export` | 設定一個環境變數，並讓這個 shell 之後啟動的程式（例如 `make`）都看得到 |
+| `BR2_DL_DIR` | Buildroot 會讀的環境變數：原始碼 tarball 要下載到哪裡 |
+| `$HOME/.cache/buildroot/dl` | 放在家目錄的快取資料夾，不在 repo 裡，也不在 output 裡 |
+
+**為什麼要打：** 不設的話，Buildroot 會把原始碼下載到 `buildroot/dl/`，那會弄髒 submodule；換一個 output 目錄時也要重新下載（kernel 原始碼就有兩百多 MB）。放到共用快取後，L4 建自己的映像、砍掉 output 重建，都可以直接重用這些下載。
+
+**注意：** `export` 只對**目前這個終端機**有效。開新的終端機要再打一次，否則 Buildroot 又會回去用 `buildroot/dl/`。L4 會把這個路徑寫進我們的 defconfig，之後就不必每次 export。
+
+#### ② 產生設定檔
+
+```bash
 make -C buildroot O=$PWD/output-upstream raspberrypi5_defconfig
+```
+
+| 部分 | 意思 |
+|---|---|
+| `make` | 執行 Makefile 裡的目標 |
+| `-C buildroot` | 先切換到 `buildroot/` 目錄再執行，等於 `cd buildroot && make …`，但不會改變你目前所在的目錄 |
+| `O=$PWD/output-upstream` | out-of-tree：所有產物寫到這個目錄。`$PWD` 是目前的絕對路徑，因為 `-C` 會切換目錄，所以這裡一定要用**絕對路徑**；寫相對路徑的話，output 會建在 `buildroot/` 裡面 |
+| `raspberrypi5_defconfig` | 目標名稱。Buildroot 會去 `configs/` 找同名檔案，展開成完整設定 |
+
+**為什麼要打：** Buildroot 建置前必須有一份完整的設定 `.config`。這條指令讀取上游的 `configs/raspberrypi5_defconfig`（只有約 30 行差異），加上幾千個選項的預設值，寫出 `output-upstream/.config`。它同時會在 `output-upstream/` 裡放一個小 `Makefile`，所以之後也可以用 `make -C output-upstream …` 操作。
+
+**為什麼目錄叫 `output-upstream` 而不是 `output`：** 這是「純上游」的基準線，驗證完就刪掉。`output/` 留給 L4 之後我們自己的設定，兩者不混在一起。
+
+**跑完可以確認：**
+
+```bash
+ls -a output-upstream/          # 應該有 .config 和 Makefile
+grep -c '=' output-upstream/.config   # 有幾千行設定，和 defconfig 的 30 行對比
+```
+
+#### ③ 建置
+
+```bash
 time make -C buildroot O=$PWD/output-upstream 2>&1 | tee output-upstream.log
 ```
 
-建置約 20–40 分鐘（toolchain 是下載預建的，主要時間花在 kernel）。**等待期間做這些閱讀**（這段才是這課的重點）：
+| 部分 | 意思 |
+|---|---|
+| `time` | 指令結束時印出花了多少時間（`real` 就是實際經過的時間） |
+| `make -C buildroot O=$PWD/output-upstream` | 沒有指定目標，就是預設的 `all`：依 `.config` 建出整個系統 |
+| `2>&1` | 把 stderr（錯誤訊息，2 號）也導到 stdout（1 號），這樣錯誤訊息也會被寫進 log |
+| `\| tee output-upstream.log` | `tee` 會同時把輸出印在螢幕上**並且**寫進檔案，就像水管的 T 型接頭 |
+
+**為什麼要打：** 這就是真正的建置：下載 Bootlin toolchain、下載並編譯 kernel 與每個 package、組出 rootfs、最後呼叫 genimage 產生 `sdcard.img`。
+
+- **為什麼加 `time`**：記下首次建置時間，M0 完成時要寫進 PLAN.md，之後比較 ccache 和快取帶來的加速效果。
+- **為什麼加 `2>&1 | tee`**：建置輸出有幾萬行，失敗時錯誤訊息通常在最後面。存成 log 之後，可以用 `tail -50 output-upstream.log` 或 `grep -n 'Error' output-upstream.log` 找問題，也方便貼給 Claude。
+- **為什麼不加 `-j12`**：Buildroot 一次建一個 package，每個 package 內部會自動用多核心編譯（`BR2_JLEVEL`）。頂層加 `-j` 沒有幫助，還可能讓輸出交錯，難以閱讀。
+- **`output-upstream.log` 不會被 commit**：`.gitignore` 已經排除了 `/output*.log`。
+
+#### ④ 等待期間的閱讀
+
+建置會佔住目前的終端機，**另開一個終端機**來讀這些檔案：
 
 ```bash
-# 1. 上游 defconfig：哪些設定和預設不同？
-cat buildroot/configs/raspberrypi5_defconfig
+cd ~/work/linux/linux-gateway
 
-# 2. board 檔案：Pi 5 專用的與 Pi 家族共用的
-ls -l buildroot/board/raspberrypi5/ buildroot/board/raspberrypi/
-cat buildroot/board/raspberrypi/post-image.sh
-cat buildroot/board/raspberrypi*/genimage*.cfg*
-
-# 3. config.txt、cmdline.txt 從哪來？
-grep -n 'CONFIG_FILE\|CMDLINE' buildroot/package/rpi-firmware/Config.in
+# a. 上游 defconfig 的內容
+grep -v '^#' buildroot/configs/raspberrypi5_defconfig | grep -v '^$'
 ```
 
-建完後看產物：
+`grep -v '^#'` 去掉以 `#` 開頭的註解行，`grep -v '^$'` 去掉空行，只留下真正的設定。**為什麼要讀：** 這約 30 行就是「Pi 5 跟預設值不一樣的地方」，L4 我們的 defconfig 會以它為基礎。請特別找：toolchain、kernel 從哪裡下載、`RPI_FIRMWARE_CONFIG_FILE`、`ROOTFS_EXT2_SIZE`，以及**沒有出現**的 init 設定（沒寫就是用預設值）。
+
+```bash
+# b. board 資料夾的結構
+ls -l buildroot/board/ | grep raspberrypi
+ls buildroot/board/raspberrypi/
+```
+
+第一條列出所有 Pi 相關的 board 目錄，`ls -l` 會顯示 `raspberrypi5 -> raspberrypi`，代表它是 **symlink**。**為什麼要讀：** 這樣你就知道所有 Pi 型號共用同一個資料夾，用 `config_5.txt`、`cmdline_5.txt` 這種檔名來區分型號。L5 我們要寫自己的版本時，會以這裡的檔案為範本。
+
+```bash
+# c. 開機設定與 kernel 參數
+cat buildroot/board/raspberrypi/config_5.txt
+cat buildroot/board/raspberrypi/cmdline_5.txt
+```
+
+**為什麼要讀：** 這兩個檔案分別是 [Pi 5 開機鏈](../notes/common/pi5-boot-chain.md) 第 ② 步讀的 `config.txt`，以及第 ④ 步交給 kernel 的 `cmdline.txt`。請找出：kernel 檔名（`kernel=`）、console 設在哪個 UART（`console=`）、rootfs 在哪個分割區（`root=`）。
+
+```bash
+# d. 映像是怎麼組出來的
+cat buildroot/board/raspberrypi/post-image.sh
+cat buildroot/board/raspberrypi/genimage.cfg.in
+```
+
+**為什麼要讀：** `post-image.sh` 是建置最後一步執行的腳本，它用 `genimage.cfg.in` 這個範本產生「分割區配方」，再呼叫 genimage 組出 `sdcard.img`（[architecture.md 圖 3 的 ⑥](architecture.md#3-buildroot-建置流水線)）。請看配方裡有幾個分割區、各是什麼檔案系統、放了哪些檔案。
+
+```bash
+# e. config.txt 和 cmdline.txt 是怎麼被選中的
+grep -n 'CONFIG_FILE\|CMDLINE_FILE' buildroot/package/rpi-firmware/Config.in
+```
+
+`grep -n` 搜尋並顯示行號，`\|` 表示「或」。**為什麼要讀：** 這裡會看到 `rpi-firmware` package 提供兩個選項，可以指定要用哪個 `config.txt` 和 `cmdline.txt`。這決定了 L5 的做法：直接用這兩個選項指到我們自己的檔案，就**不需要**另外寫腳本去替換。
+
+#### ⑤ 建完後檢查產物
+
+```bash
+tail -20 output-upstream.log
+```
+
+看 log 的最後 20 行。**為什麼：** 成功的建置最後會是 genimage 產生映像的訊息，以及 `time` 印出的時間；失敗的話，錯誤訊息也在這裡。
 
 ```bash
 ls output-upstream/
-ls output-upstream/images/ output-upstream/images/rpi-firmware/
+ls -lh output-upstream/images/ output-upstream/images/rpi-firmware/
+```
+
+`ls -lh` 以人類好讀的單位（K、M、G）顯示大小。**為什麼：** 對照 [architecture.md 圖 3 的 output 目錄表](architecture.md#3-buildroot-建置流水線)，親眼確認每個目錄都在，以及 `sdcard.img`、`rootfs.ext4`、`Image`、`*.dtb` 各有多大。
+
+```bash
 cat output-upstream/images/rpi-firmware/config.txt
 cat output-upstream/images/rpi-firmware/cmdline.txt
-ls output-upstream/host/bin/ | grep gcc
-file output-upstream/target/bin/busybox
-du -sh output-upstream/images/*
 ```
+
+**為什麼：** 確認真正放進 boot 分割區的檔案，和 ④c 讀到的上游原始檔是同一份。這就是 `rpi-firmware` 選項生效的證據。
+
+```bash
+ls output-upstream/host/bin/ | grep -- '-gcc$'
+file output-upstream/target/bin/busybox
+```
+
+第一條列出 toolchain 的交叉編譯器（`grep -- '-gcc$'` 找以 `-gcc` 結尾的檔名；`--` 告訴 grep 後面不是選項）。第二條用 `file` 讀取 ELF 標頭，看它是給哪個架構的。**為什麼：** 這是 [交叉編譯](../notes/common/cross-compilation.md) 的實際證據：編譯器的前綴就是 tuple，而 busybox 是 `ARM aarch64`，不是你主機的 `x86-64`。
+
+```bash
+du -sh output-upstream/*/
+```
+
+`du -sh` 顯示每個目錄的總大小。**為什麼：** 讓你對「建置要多少空間」有概念：`build/` 最大（原始碼和中間產物），`images/` 才是真正要燒的東西。
 
 ### 預期結果
 
 - 最後一行沒有 `Error`，`output-upstream/images/sdcard.img` 存在。
 - `file .../busybox` 顯示 `ELF 64-bit LSB ... ARM aarch64`，證明是交叉編譯出來的。
 - 把 `config.txt` 裡的 `kernel=`、`cmdline.txt` 裡的 `console=` 和 `root=` 記下來，L3 會用到。
+- 把 `time` 印出的 `real` 時間和 `sdcard.img` 的大小記下來，L2 課程筆記會記錄。
 
 ### 常見坑
 
