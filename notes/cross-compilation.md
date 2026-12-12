@@ -1,0 +1,44 @@
+# 交叉編譯：host、target、toolchain 與 sysroot
+
+> 來源：M0 L0（docs/m0-guide.md）。2026-12-12。
+
+## 重點
+
+- **host** 是執行編譯的機器（Ubuntu, x86_64），**target** 是程式最後執行的機器（Pi 5, aarch64）。
+- 交叉編譯器「在 host 上執行，產生 target 的機器碼」，例如 `aarch64-buildroot-linux-gnu-gcc`。
+- 只換掉指令集還不夠：程式要連結 **target 上的 C 函式庫與標頭檔**，這組檔案叫 **sysroot**（Buildroot 的 `output/staging/`）。
+- 工具名稱的前綴 `aarch64-buildroot-linux-gnu` 叫 **tuple**：架構-供應商-作業系統-ABI。
+- 用錯編譯器的典型症狀：在板子上執行時出現 `Exec format error`，或是 `GLIBC_2.xx not found`。
+
+## 為什麼
+
+**為什麼不在 Pi 5 上直接編譯？** 可以，但不適合產品開發：板子比主機慢很多（編一個 kernel 差好幾倍時間）、產品板常常沒有空間或記憶體放編譯器，而且「在板子上編」會讓結果依賴板子當下的狀態，沒辦法重現。所以嵌入式開發一律在主機上建好，再把結果放上板子。
+
+**為什麼不能用 Ubuntu 的 `gcc`？** 有兩個原因：
+
+1. **指令集不同。** Ubuntu 的 `gcc` 產生 x86-64 機器碼，Pi 5 的 Cortex-A76 只看得懂 AArch64 指令。kernel 載入程式時會先檢查 ELF 標頭的架構欄位，不符合就直接拒絕執行（`Exec format error`）。
+2. **函式庫與 ABI 不同。** 就算兩邊都是 ARM，程式還要動態連結 libc。主機的 gcc 會去連主機的 `/usr/lib` 和 `/usr/include`，那是 Ubuntu 的 glibc 版本。如果 target 上的 glibc 比較舊，執行時會出現 `version 'GLIBC_2.xx' not found`；如果 target 用的是 musl 或 uClibc，則根本無法執行。
+
+所以 toolchain 的內容是「編譯器 + 對應 target 的 C 函式庫 + 標頭檔」一整組，而且 **toolchain 的 libc 必須和 rootfs 裡的 libc 是同一份**。這就是 M0 選擇 Buildroot 內建 toolchain 的原因：編譯器、sysroot、rootfs 都來自同一次建置，保證一致。
+
+**sysroot 是什麼？** 交叉編譯時，編譯器要找 target 的 `stdio.h`、`libc.so`、你的 daemon 要用的 `libmosquitto.so`。這些檔案不能從主機的 `/usr` 拿，而是從一個「模擬 target 根目錄」的資料夾拿，這個資料夾就叫 sysroot。Buildroot 的 `output/staging/` 就是 sysroot：它和 `output/target/` 的內容相似，但保留了標頭檔、靜態函式庫和 debug symbol，因為這些只有編譯時需要，不必放上板子。
+
+**名詞陷阱：autoconf 的 `--host`。** 在 GNU autoconf（`./configure`）的用語裡，`--build` 是編譯的機器，`--host` 是**程式執行的機器**。所以交叉編譯時寫的是 `./configure --host=aarch64-buildroot-linux-gnu`，這裡的 host 指的其實是 target。Buildroot 的 package 會自動處理這件事，但之後自己手動交叉編譯時要記得。
+
+```text
+# 示意：用 file 檢查 ELF 的架構
+$ file /bin/ls
+/bin/ls: ELF 64-bit LSB pie executable, x86-64, ... dynamically linked ...
+$ file output/target/bin/busybox
+output/target/bin/busybox: ELF 64-bit LSB executable, ARM aarch64, ... dynamically linked ...
+
+# 在 x86 主機上直接執行 aarch64 程式
+$ ./output/target/bin/busybox
+bash: ./output/target/bin/busybox: cannot execute binary file: Exec format error
+```
+
+## 延伸
+
+- [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [docs/architecture.md](../docs/architecture.md) 圖 3（`output/host/`、`output/staging/`）
+- 實際驗證：M0 L2 建完後執行 `file output-upstream/target/bin/busybox`

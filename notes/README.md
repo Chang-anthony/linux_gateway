@@ -30,6 +30,13 @@
 
 ## 索引
 
+### 嵌入式 Linux 基礎
+
+- [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [交叉編譯：host、target、toolchain 與 sysroot](cross-compilation.md)
+- [映像式系統 vs 套件管理：Buildroot 與 apt 的根本差別](image-based-system.md)
+
 ### 儲存裝置與開機
 
+- [Pi 5 的開機鏈：BootROM → EEPROM bootloader → kernel](pi5-boot-chain.md)
 - [SD 卡在 Linux 的裝置名稱：`/dev/sdX` 與 `/dev/mmcblk0`](sd-card-device-names.md)
