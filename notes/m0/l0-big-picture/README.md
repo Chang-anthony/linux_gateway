@@ -41,6 +41,7 @@ flowchart LR
 |---|---|
 | [嵌入式 Linux 的四大件](../../common/embedded-linux-components.md) | 四件各自解決什麼問題、怎麼用症狀縮小範圍 |
 | [Root filesystem（rootfs）](../../common/rootfs.md) | 掛在 `/` 的檔案系統；和主機 Ubuntu 的 `/` 是同一個概念（課後提問補充） |
+| [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md) | rootfs 不是固定位址的起始區（課後提問補充） |
 | [交叉編譯](../../common/cross-compilation.md) | host、target、tuple、sysroot |
 | [映像式系統 vs 套件管理](../../common/image-based-system.md) | 系統內容「何時、何處」決定 |
 | [Pi 5 的開機鏈](../../common/pi5-boot-chain.md) | 每一階段在哪裡、為什麼要分階段 |
@@ -66,3 +67,14 @@ flowchart LR
 
 - 我的回答：板上的 bootloader，它會解析 `config.txt`。
 - 補充：精確地說是 EEPROM bootloader。BootROM 只讀 EEPROM，不讀 SD 卡。
+
+## 課後提問
+
+**rootfs 可以理解成主機 Ubuntu 的根目錄嗎？** ✅ 方向對
+
+- 補充：不只是「系統目錄的設定」，而是 kernel 以外的整個系統（init、指令、函式庫、設定、資料）。你的 Ubuntu rootfs 是 `/dev/nvme2n1p2`，Pi 5 上會是 `/dev/mmcblk0p2`。→ [rootfs](../../common/rootfs.md)
+
+**rootfs 是不是像 MCU firmware 的 app 分割區，有固定的 physical address，只是我們把它當成整個系統的起始區？** ⚠️ 規劃層次對，定址方式不對
+
+- 對的部分：SD 卡切成 boot、rootfs 幾塊，和 MCU flash 切成 bootloader、app、data 是同一種規劃；M4 的 A/B rootfs 就像 MCU 的雙 bank。
+- 不對的部分：Linux 不靠固定位址。kernel 依名字 `root=/dev/mmcblk0p2` 查 MBR 分割表找到分割區，再透過 ext4 依路徑找到 `/sbin/init`，讀進 RAM 執行。rootfs 不是「起始區」；真正的起點是 `/sbin/init` 這個檔案。分割區起點也只是 SD 卡提供的邏輯位址，不是 physical address。→ [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md)

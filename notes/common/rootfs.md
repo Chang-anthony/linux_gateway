@@ -113,6 +113,7 @@ $ du -sh /usr
 **相關觀念**
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [MCU 用位址，Linux 用名字](mcu-vs-linux-boot-addressing.md)：kernel 怎麼找到 rootfs，和 MCU 的差別
 - [Pi 5 的開機鏈](pi5-boot-chain.md)：kernel 依 `root=` 掛上 rootfs
 - [SD 卡裝置名稱](sd-card-device-names.md)：為什麼是 `/dev/mmcblk0p2`
 - [映像式系統 vs 套件管理](image-based-system.md)：rootfs 的內容在什麼時候決定
