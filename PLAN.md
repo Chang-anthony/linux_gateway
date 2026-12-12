@@ -1,6 +1,6 @@
 # linux-gateway 計畫
 
-> 狀態：v0.4（2026-12-09）。Side project，以學習為主。
+> 狀態：v0.5（2026-12-12）。Side project，以學習為主。
 
 ## 1. 目標
 
@@ -21,6 +21,7 @@
 | Linux 主板 | Raspberry Pi 5 |
 | Init 系統 | systemd |
 | Console | Pi 5 debug UART（`ttyAMA10`）+ Raspberry Pi Debug Probe |
+| 燒錄 | microSD USB 讀卡機（2026-12-12 到手），主機上為 `/dev/sdX` |
 | MCU | STM32F4VET6；Nordic nRF54L15 DK（nRF Connect SDK，延後到 M6） |
 
 ### 待確認（先用預設值進行）
@@ -104,8 +105,11 @@
 | `linux/daemon/` | 閘道服務 | M3、M6 |
 | `linux/ota-tool/` | OTA 更新工具 | M4 |
 | `docs/` | 硬體、協定、架構文件 | 全程 |
+| `notes/` | 學習筆記：基礎觀念重點與「為什麼」 | 全程 |
 
 ## 5. 下一步
 
 1. 其他待確認項目若無異議就沿用預設。
 2. 開始 M0（分支 `feat/boot`）：依 [docs/m0-guide.md](docs/m0-guide.md) 的 L0–L7 逐課進行，對應 [docs/m0-buildroot.md](docs/m0-buildroot.md) 的步驟 1–10。已確認 init 用 systemd、console 用 Raspberry Pi Debug Probe。
+3. microSD USB 讀卡機已到手，L3 燒錄與開機驗證（m0-buildroot.md 步驟 8–9）不再受硬體阻擋。
+4. 過程中遇到的基礎觀念記在 [notes/](notes/)（格式見 [notes/README.md](notes/README.md)）。

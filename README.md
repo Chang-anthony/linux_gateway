@@ -33,6 +33,7 @@ Detailed diagrams (system, Pi 5 boot flow, Buildroot pipeline, SD card layout, U
 │   ├── daemon/            Gateway service: collects data, publishes to MQTT, sends commands
 │   └── ota-tool/          OTA update tool
 ├── docs/                  Hardware, protocol and architecture docs
+├── notes/                 Learning notes on fundamental concepts (Traditional Chinese)
 └── PLAN.md                Goals and milestones (in Traditional Chinese)
 ```
 

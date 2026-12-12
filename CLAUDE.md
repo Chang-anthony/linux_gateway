@@ -9,6 +9,7 @@ An embedded Linux IoT gateway on a Raspberry Pi 5, built by hand end to end: MCU
 - Overview and build steps: [README.md](README.md)
 - Goals, milestones (M0–M6), and open decisions: [PLAN.md](PLAN.md)
 - Detailed milestone plans and hardware notes: [docs/](docs/)
+- Learning notes on fundamental concepts: [notes/](notes/)
 
 | Role | Hardware |
 |---|---|
@@ -29,6 +30,7 @@ linux/kernel-module/   serdev driver for the STM32 link
 linux/daemon/          gateway daemon
 linux/ota-tool/        OTA update tool
 docs/                  milestone plans, hardware, protocol, architecture
+notes/                 learning notes: one fundamental concept per file, with the why
 output/                build output, not committed
 ```
 
@@ -43,10 +45,25 @@ output/                build output, not committed
 - **Secrets.** Do not commit SSH keys, Wi-Fi passwords, MQTT credentials, or signing keys. Read them from the environment or from files outside the repo at build time.
 - **Progress.** When a milestone is done, tick it in README.md and PLAN.md, and add the build or usage steps to README.
 
+## Learning notes
+
+This is a learning project, so every working session also records the fundamental concepts it touches in `notes/`.
+
+- **When.** Whenever a step relies on a concept worth understanding (how the boot chain works, why a device gets a given name, why Buildroot does X), write or update a note in the same session. Do not wait to be asked.
+- **One concept per file.** `notes/<kebab-case-topic>.md`. If a note on the concept exists, extend it instead of starting a new one.
+- **Format** (template in [notes/README.md](notes/README.md)):
+  - **重點**: 3–5 concise bullets, enough to recall the whole idea at a glance.
+  - **為什麼**: a detailed explanation of *why* it works this way: what problem the design solves, what breaks without it, and the trade-offs. Add a minimal example or command output when it helps.
+  - Where it came up (milestone and step) and the date; links to related docs.
+- **Concepts, not procedures.** Step-by-step instructions belong in `docs/`; notes explain the reasoning behind them. Link between the two.
+- **Index.** Add each new note to the index in `notes/README.md`, under a topic heading.
+- **Commit** notes with the work that produced them, or as their own small commit.
+
 ## Language
 
 - Code, comments, commit messages, and `README.md`: English.
 - `PLAN.md` and the `docs/` plans: Traditional Chinese for now.
+- `notes/`: Traditional Chinese; keep commands, paths, and technical terms in their original form.
 - Talk to Anthony in Traditional Chinese.
 
 ## Defaults until decided otherwise
