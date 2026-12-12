@@ -20,7 +20,7 @@ notes/
 | 課 | 課程筆記 | 這課的觀念 | 狀態 |
 |---|---|---|---|
 | L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
-| L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md) | 完成 |
+| L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md)、[make 目標與建置步驟](m0/l1-pin-buildroot/buildroot-make-targets.md) | 完成 |
 | L2 | 純上游建置 | | 下一課 |
 | L3 | 燒錄與第一次開機 | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)（先寫好的） | |
 | L4 | br2-external 與 defconfig | | |
@@ -47,4 +47,5 @@ notes/
   - 已經有同一個觀念的筆記，就擴充它，不要另開新檔。
 - **互相連結**：課程筆記列出它用到的觀念；觀念筆記底部的「相關 → 用在哪幾課」連回課程筆記；課程筆記之間用上一課／下一課串起來；講義 `docs/mN-guide.md` 的每一課連到對應的課程筆記。
 - **索引**：更新本頁的課程表與共同觀念表。
+- **圖文並茂**：每篇筆記（觀念筆記和課程筆記）都要**有圖也有詳細文字**。圖用 Mermaid（或 ASCII）畫出流程、分層、對應關係，讓人一眼看懂結構；文字負責解釋「為什麼」與細節，並且要說明圖中的每個部分。圖後面加一句話點出重點。不放截圖，終端機輸出貼成文字區塊。
 - 檔名、資料夾名用英文 kebab-case；內容用繁體中文，指令、路徑、專有名詞保留原文。

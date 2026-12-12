@@ -12,6 +12,23 @@
 
 ## 為什麼
 
+```mermaid
+flowchart LR
+    CARD["同一張 microSD"]
+    subgraph USBR["主機 + USB 讀卡機"]
+        direction LR
+        R["讀卡機晶片<br/>把 SD 協定轉成 SCSI"] --> US["usb-storage<br/>（USB Mass Storage）"] --> SCSI["SCSI 子系統"] --> SDD["sd 驅動"] --> N1["/dev/sdb<br/>分割區 /dev/sdb1"]
+    end
+    subgraph NATIVE["Pi 5 或內建讀卡槽"]
+        direction LR
+        H["SoC 的 SD/MMC<br/>host 控制器"] --> MMC["MMC 子系統"] --> MB["mmc_block 驅動"] --> N2["/dev/mmcblk0<br/>分割區 /dev/mmcblk0p1"]
+    end
+    CARD --> R
+    CARD --> H
+```
+
+名字是由路徑最後那個驅動決定的，和卡片本身無關。
+
 Linux 不直接認識「SD 卡」這種東西，它認識的是**匯流排與控制器**。一個區塊裝置叫什麼名字，取決於核心是透過哪一條驅動路徑找到它的。
 
 **USB 讀卡機的路徑：** 讀卡機本身是一顆小晶片，它對主機宣稱自己是 USB Mass Storage 裝置，協定上講的是 SCSI 指令（Bulk-Only Transport）。主機核心看到的只是一個「SCSI 磁碟」，於是交給 `sd`（SCSI disk）驅動，命名為 `sda`、`sdb`……，和 USB 隨身碟、SATA 硬碟用同一套名字。卡片的 SD 協定細節全部被讀卡機晶片藏起來了，所以主機也拿不到卡片的 CID、CSD 等原生資訊。

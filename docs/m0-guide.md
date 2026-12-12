@@ -34,7 +34,7 @@
 
 | 元件 | 做什麼 | 在我們的 Pi 5 上 |
 |---|---|---|
-| Toolchain | 在 x86 主機上產生 ARM 程式的編譯器、連結器、C 函式庫 | Buildroot 自己建的 `aarch64-buildroot-linux-gnu-gcc` + glibc |
+| Toolchain | 在 x86 主機上產生 ARM 程式的編譯器、連結器、C 函式庫 | Bootlin 預先建好、由 Buildroot 下載管理的 aarch64 glibc toolchain |
 | Bootloader | 上電後把 kernel 載入記憶體並跳過去執行 | Pi 5 的 EEPROM bootloader（不是 U-Boot） |
 | Kernel | 管理硬體、行程、記憶體、檔案系統 | Raspberry Pi 維護的 Linux kernel 分支 |
 | Root filesystem | `/` 底下的一切：init、shell、函式庫、設定檔、你的程式 | Buildroot 產生的 `rootfs.ext4` |
@@ -53,7 +53,7 @@
 |---|---|---|
 | Raspberry Pi OS（Debian） | 最快能用，`apt install` 什麼都有 | 映像很大、內容不是你決定的、無法重現；學不到系統怎麼組起來 |
 | Yocto | 業界大型產品常用，功能最完整 | 學習曲線陡，第一次建置要好幾個小時；對一個人的 side project 太重 |
-| **Buildroot** | 一個 defconfig 檔決定整個系統；從原始碼建出 toolchain、kernel、rootfs、SD 卡映像；可重現 | 沒有套件管理（`apt`），改東西要重建映像，這正是嵌入式產品的常態 |
+| **Buildroot** | 一個 defconfig 檔決定整個系統；準備 toolchain，從原始碼建出 kernel、rootfs、SD 卡映像；可重現 | 沒有套件管理（`apt`），改東西要重建映像，這正是嵌入式產品的常態 |
 
 Buildroot 的核心想法：**映像是建置的產物，不是在板子上一個一個裝出來的。** 板子上的狀態永遠可以從 git 裡的設定重新建出來。這也是 M4 OTA「整顆映像更新」能成立的前提。
 
@@ -152,7 +152,7 @@ make -C buildroot O=$PWD/output-upstream raspberrypi5_defconfig
 time make -C buildroot O=$PWD/output-upstream 2>&1 | tee output-upstream.log
 ```
 
-建置約 30–60 分鐘。**等待期間做這些閱讀**（這段才是這課的重點）：
+建置約 20–40 分鐘（toolchain 是下載預建的，主要時間花在 kernel）。**等待期間做這些閱讀**（這段才是這課的重點）：
 
 ```bash
 # 1. 上游 defconfig：哪些設定和預設不同？

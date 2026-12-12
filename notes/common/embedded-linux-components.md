@@ -11,11 +11,31 @@
 
 ## 為什麼
 
+```mermaid
+flowchart LR
+    subgraph HOST["開發主機（x86_64）"]
+        TC["① Toolchain<br/>交叉編譯器 + sysroot"]
+        SRC["原始碼<br/>kernel、BusyBox、OpenSSH…"]
+    end
+    subgraph SD["SD 卡 → Pi 5（aarch64）"]
+        direction TB
+        BL["② Bootloader<br/>（Pi 5 在板上 EEPROM，不在 SD 卡）"]
+        K["③ Kernel<br/>p1: Image + DTB"]
+        RFS["④ Root filesystem<br/>p2: rootfs.ext4"]
+        BL -->|"載入"| K -->|"掛載並執行 /sbin/init"| RFS
+    end
+    SRC --> TC
+    TC -->|"編出"| K
+    TC -->|"編出"| RFS
+```
+
+toolchain 只待在主機上，用來產生另外三件；開機時是 ②→③→④ 依序交棒。
+
 **為什麼拆成四件，而不是一個大程式？** 每一件解決的問題不同，所以由不同的專案維護、用不同的方式設定：
 
 | 元件 | 解決什麼問題 | 我們的 Pi 5 上 | 由什麼設定 |
 |---|---|---|---|
-| Toolchain | 板子不適合自己編譯（慢、資源少），要在主機上產生板子能跑的程式 | 由 Buildroot 管理的 aarch64 glibc toolchain（上游 `raspberrypi5_defconfig` 預設下載 Bootlin 預先建好的版本） | defconfig 的 Toolchain 選單 |
+| Toolchain | 板子不適合自己編譯（慢、資源少），要在主機上產生板子能跑的程式 | Bootlin 預先建好、由 Buildroot 下載管理的 aarch64 glibc toolchain（沿用上游設定） | defconfig 的 Toolchain 選單 |
 | Bootloader | 上電時 RAM 還沒初始化、kernel 還在儲存裝置上，需要有人先把硬體準備好、把 kernel 搬進記憶體 | Pi 5 的 EEPROM bootloader | EEPROM 設定、`config.txt` |
 | Kernel | 管理硬體、行程、記憶體、檔案系統，對上提供統一的系統呼叫 | Raspberry Pi 維護的 Linux 分支 | kernel 的 defconfig、Device Tree、`cmdline.txt` |
 | Root filesystem | kernel 本身什麼應用都沒有，`/sbin/init`、shell、函式庫、設定檔、你的程式都在這裡 | Buildroot 產生的 `rootfs.ext4` | Buildroot defconfig、overlay、post-build |

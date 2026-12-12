@@ -12,6 +12,21 @@
 
 ## 為什麼
 
+```mermaid
+flowchart TB
+    subgraph APT["套件管理（Raspberry Pi OS）"]
+        direction LR
+        A1["燒錄通用映像"] --> A2["開機"] --> A3["apt install …<br/>在板子上逐個安裝"] --> A4["板子的狀態<br/>= 安裝歷史的累積"]
+    end
+    subgraph IMG["映像式（Buildroot）"]
+        direction LR
+        B1["git：defconfig<br/>+ br2-external"] --> B2["主機上 make<br/>從原始碼建置"] --> B3["sdcard.img<br/>有版本號"] --> B4["燒錄或 OTA<br/>整顆替換"]
+        B4 -.->|"要改東西：改設定、重建"| B1
+    end
+```
+
+上面那條路，系統狀態留在板子上；下面那條路，系統狀態留在 git 裡。
+
 **兩種模型的對照：**
 
 | | Raspberry Pi OS + `apt install mosquitto` | Buildroot 加入 mosquitto |

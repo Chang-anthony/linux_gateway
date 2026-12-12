@@ -12,6 +12,27 @@
 
 ## 為什麼
 
+```mermaid
+gitGraph
+    commit id: "開發中"
+    commit id: "rc1~rc3" tag: "2026.02"
+    branch lts
+    checkout lts
+    commit id: "修補 1" tag: "2026.02.1"
+    checkout main
+    commit id: "新功能 A" tag: "2026.05"
+    checkout lts
+    commit id: "修補 2" tag: "2026.02.2"
+    checkout main
+    commit id: "新功能 B" tag: "2026.08"
+    checkout lts
+    commit id: "修補 3" tag: "2026.02.3"
+    checkout main
+    commit id: "新功能 C" tag: "2026.11"
+```
+
+主線每季發一版並持續加新功能；`.02` 分出一條 LTS 分支，只收修補。我們跟著 LTS 分支走。
+
 **為什麼要分 LTS 和一般版？** 一般版每三個月就換，上一版很快就停止維護。產品的生命週期是好幾年，不可能每三個月就重新驗證一次整個系統，但又必須持續拿到安全修補（OpenSSL、kernel 的 CVE）。LTS 剛好解決這兩個需求：
 
 | | 一般版（`.05`、`.08`、`.11`） | LTS（`.02.x`） |

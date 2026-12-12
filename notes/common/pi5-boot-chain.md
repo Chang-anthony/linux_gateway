@@ -12,6 +12,29 @@
 
 ## 為什麼
 
+```mermaid
+flowchart TB
+    subgraph SOC["BCM2712 晶片內"]
+        ROM["BootROM<br/>不能改"]
+    end
+    subgraph EEPROM["板上 SPI EEPROM"]
+        EBL["EEPROM bootloader<br/>初始化 DRAM、依 BOOT_ORDER 找媒體"]
+    end
+    subgraph P1["SD 卡 p1（FAT）"]
+        CFG["config.txt"]
+        KIMG["kernel Image + DTB + overlays/"]
+        CMD["cmdline.txt"]
+    end
+    subgraph P2["SD 卡 p2（ext4）"]
+        INIT["/sbin/init = systemd"]
+    end
+    ROM -->|"① 載入"| EBL
+    EBL -->|"② 讀"| CFG
+    CFG -->|"③ 決定載入哪些檔案"| KIMG
+    EBL -->|"④ 把 cmdline 交給 kernel"| CMD
+    KIMG -->|"⑤ kernel 依 root= 掛載 p2，執行 init"| INIT
+```
+
 **為什麼要分這麼多階段？** 剛上電時，CPU 能執行的只有晶片內部 ROM 裡的程式；DRAM 還沒初始化，不能用；儲存裝置的驅動也都還沒載入。每一階段的任務，都是把環境準備到下一階段能執行的程度：
 
 | 階段 | 存在哪裡 | 能不能改 | 任務 |

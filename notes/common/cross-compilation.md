@@ -12,6 +12,19 @@
 
 ## 為什麼
 
+```mermaid
+flowchart LR
+    C["hello.c"]
+    subgraph HOST["host：Ubuntu x86_64"]
+        HG["Ubuntu 的 gcc<br/>+ /usr/include、/usr/lib<br/>（Ubuntu 的 glibc）"]
+        XG["交叉編譯器 aarch64-…-gcc<br/>+ sysroot = output/staging/<br/>（target 的 glibc）"]
+    end
+    C --> HG -->|"x86-64 ELF"| BAD["Pi 5 執行<br/>❌ Exec format error"]
+    C --> XG -->|"AArch64 ELF"| OK["Pi 5 執行<br/>✅ 連結 rootfs 裡同一份 glibc"]
+```
+
+同一份原始碼，差別在「用哪個編譯器」和「連結哪一份函式庫」。
+
 **為什麼不在 Pi 5 上直接編譯？** 可以，但不適合產品開發：板子比主機慢很多（編一個 kernel 差好幾倍時間）、產品板常常沒有空間或記憶體放編譯器，而且「在板子上編」會讓結果依賴板子當下的狀態，沒辦法重現。所以嵌入式開發一律在主機上建好，再把結果放上板子。
 
 **為什麼不能用 Ubuntu 的 `gcc`？** 有兩個原因：
@@ -23,6 +36,8 @@
 
 - **內部 toolchain**（internal）：Buildroot 自己從原始碼建出 gcc 與 glibc，編譯器、sysroot、rootfs 來自同一次建置。
 - **外部 toolchain**（external，例如上游 `raspberrypi5_defconfig` 預設用的 Bootlin toolchain）：下載別人預先建好的 toolchain，Buildroot 再把**這個 toolchain 自帶的** libc 複製進 rootfs。所以 libc 一樣會一致，而且省去自己建 gcc 的時間。
+
+**本專案用外部 Bootlin toolchain**（2026-12-12 決定，見 [M0 L1](../m0/l1-pin-buildroot/README.md) 旁支）。
 
 真正會出問題的，是用 toolchain 以外的地方（例如主機的 `/usr/lib`）拿到的函式庫。
 

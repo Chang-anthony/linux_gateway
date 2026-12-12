@@ -58,6 +58,7 @@ This is a learning project, so every working session also records the fundamenta
   - **相關**: the lessons that use it, related concepts, docs.
 - **Where concept notes go.** Used by one lesson only: in that lesson's folder. Used by two or more lessons: in `notes/common/`. When a lesson-local concept is needed by a second lesson, move it to `common/` and update every link. If a note on the concept exists, extend it instead of starting a new one.
 - **Cross-links.** Lesson notes link to the concepts they use; concept notes list the lessons that use them; lesson notes link to the previous and next lesson; each lesson in the milestone guide links to its lesson note.
+- **Diagrams and text together (圖文並茂).** Every note, concept or lesson, has both: at least one Mermaid (or ASCII) diagram of the flow, layers, or relationships, followed by a one-line takeaway; and a detailed text explanation of the why that walks through the parts of the diagram. Neither replaces the other. No screenshots: paste terminal output as text blocks.
 - **Concepts, not procedures.** Step-by-step instructions belong in `docs/`; notes explain the reasoning behind them.
 - **Index.** Update the lesson table and the common-concepts table in `notes/README.md`.
 - **Commit** notes with the work that produced them, or as their own small commit.
@@ -74,7 +75,7 @@ This is a learning project, so every working session also records the fundamenta
 These are in PLAN.md and the milestone plans. Follow them unless Anthony changes them.
 
 - Buildroot 2026.02.x as a submodule (pinned at 2026.02.3), based on `raspberrypi5_defconfig`; out-of-tree build into `output/`
-- Toolchain: not decided yet. The upstream defconfig uses the external Bootlin toolchain; decide in M0 L4 (recommended: keep it)
+- Toolchain: external Bootlin toolchain (aarch64, glibc, stable), as in the upstream defconfig (confirmed 2026-12-12)
 - Init: systemd (confirmed 2026-12-09); console on the Pi 5 debug UART via a Raspberry Pi Debug Probe
 - Boot: Pi 5 native firmware; no U-Boot until M4 decides the A/B scheme
 - Upstream: MQTT (local Mosquitto); daemon in C; OTA with RAUC or SWUpdate

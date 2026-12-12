@@ -5,6 +5,29 @@
 
 ## 這課學到什麼
 
+```mermaid
+flowchart LR
+    subgraph HOST["host：開發主機 x86_64"]
+        BR["Buildroot<br/>defconfig + br2-external"]
+        TC["toolchain<br/>交叉編譯器 + sysroot"]
+        BR --> TC
+    end
+    IMG["sdcard.img<br/>kernel + rootfs"]
+    subgraph PI["target：Pi 5 aarch64"]
+        direction TB
+        ROM["BootROM"] --> EBL["EEPROM bootloader"] --> CFG["config.txt"] --> K["kernel"] --> INIT["init"]
+    end
+    TC -->|"交叉編譯"| IMG -->|"燒錄"| CFG
+```
+
+左邊是**建置**（在主機上，由 Buildroot 決定系統裡有什麼），右邊是**開機**（在 Pi 5 上，四大件依序交棒）。這兩條線就是 L0 的全部內容。
+
+- **建置這條線**：系統內容在主機上建置時就決定好（[映像式系統](../../common/image-based-system.md)），由交叉編譯產生 aarch64 程式（[交叉編譯](../../common/cross-compilation.md)）。
+- **開機這條線**：BootROM → EEPROM bootloader → `config.txt` → kernel → init（[Pi 5 開機鏈](../../common/pi5-boot-chain.md)）。
+- **兩條線的交會點**是 SD 卡：Buildroot 產生的 kernel 和 rootfs 放在上面，由 EEPROM bootloader 讀取。
+
+重點整理：
+
 - 嵌入式 Linux = toolchain + bootloader + kernel + rootfs，除錯時先判斷是哪一件的問題。
 - host（x86 主機）負責編譯，target（Pi 5）負責執行；兩者的指令集和 C 函式庫都不同，所以要用交叉編譯。
 - Buildroot 在建置時就決定系統裡有什麼，整個系統可以從 git 重建；apt 則是在板子上執行時才安裝。

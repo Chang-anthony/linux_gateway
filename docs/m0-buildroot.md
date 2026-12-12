@@ -19,7 +19,7 @@
 | 基礎 defconfig | `raspberrypi5_defconfig`（AArch64，Pi 5 專用 16K page kernel） | 上游已維護好 firmware、kernel、`genimage` 設定 |
 | 建置方式 | out-of-tree：`make -C buildroot O=$PWD/output BR2_EXTERNAL=$PWD/br2-external linux_gateway_defconfig` | 原始碼樹保持乾淨，`output/` 可隨時砍掉重建 |
 | 開機流程 | Pi 5 原生 firmware（EEPROM bootloader → `config.txt` → kernel），**M0 不用 U-Boot** | 最少變數；M4 做 A/B 時再決定 tryboot 或 U-Boot |
-| Toolchain | Buildroot 內建 toolchain（glibc） | 與 rootfs 完全一致；建一次後由 ccache 加速 |
+| Toolchain | **Bootlin 外部 toolchain**（aarch64、glibc、stable），沿用上游 `raspberrypi5_defconfig` 的設定（2026-12-12 確認） | 預先建好，省下自己建 gcc 的時間；上游已在 Pi 5 測過；Buildroot 會把 toolchain 自帶的 glibc 複製進 rootfs，libc 一樣一致 |
 | Init 系統 | **systemd**（2026-12-09 確認） | M3 daemon 自動重啟、M4 RAUC/SWUpdate 整合都較順。改 init 需整個重建，所以 M0 就定案 |
 | Console | Pi 5 的 **3-pin debug UART 接頭**（`ttyAMA10`，115200 8N1），接 **Raspberry Pi Debug Probe**（2026-12-09 確認），host 端 `/dev/ttyACM0` | GPIO14/15（`ttyAMA0`）保留給 M1 的 STM32 連線，兩者不衝突 |
 | 網路與 SSH | 有線乙太網路 DHCP；OpenSSH（或 Dropbear），只允許金鑰登入 | Wi-Fi 先不做，減少韌體與設定變數 |
@@ -91,7 +91,7 @@ make -C buildroot O=$PWD/output-upstream
 
 - 頂層不加 `-j`：Buildroot 預設逐一建 package，每個 package 內部已自動用多核心（`BR2_JLEVEL`）。
 
-- 首次建置約 30–60 分鐘（12 核）。
+- 首次建置約 20–40 分鐘（12 核；不必建 gcc，主要時間花在 kernel）。
 - 燒錄後開機，只要看到 HDMI 或 UART 有 login prompt 即可。
 - **驗證：** 能以 `root` 登入。這一步失敗就是硬體、電源或 SD 卡問題，與自訂內容無關。
 - 驗證完就刪 `output-upstream/`。

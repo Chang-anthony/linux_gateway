@@ -12,6 +12,22 @@
 
 ## 為什麼
 
+```mermaid
+flowchart LR
+    subgraph MAIN["主 repo（linux-gateway）的某個 commit"]
+        GM[".gitmodules<br/>path = buildroot<br/>url = gitlab.com/buildroot.org/buildroot.git"]
+        GL["tree 裡的 buildroot 項目<br/>mode 160000（gitlink）<br/>→ 679b9ea…"]
+        OWN["br2-external/、docs/…<br/>自己的檔案"]
+    end
+    subgraph UP["Buildroot 上游 repo"]
+        T1["… → 2026.02.2 → 679b9ea（tag 2026.02.3）→ …"]
+    end
+    GM -.->|"clone 時從哪裡抓"| UP
+    GL -->|"checkout 哪一個 commit"| T1
+```
+
+`.gitmodules` 回答「去哪裡抓」，gitlink 回答「抓哪一版」。
+
 **問題：** 專案依賴一個很大、持續在變的上游（Buildroot）。半年後要能重建出完全相同的映像，就必須知道當時用的是上游的哪一個版本，而且這個資訊要跟著程式碼一起被版本控制。
 
 **可能的做法與取捨：**

@@ -126,7 +126,7 @@ flowchart TB
 ```mermaid
 flowchart LR
     DC["linux_gateway_defconfig<br/>只記錄和預設值不同的設定"] -->|"make linux_gateway_defconfig"| CFG["output/.config<br/>完整設定"]
-    CFG --> TC["① 建 host 工具與<br/>交叉編譯 toolchain<br/>→ output/host/"]
+    CFG --> TC["① 下載 Bootlin toolchain、<br/>建 host 工具<br/>→ output/host/"]
     TC --> PKG["② 逐一下載、解壓、patch、<br/>configure、編譯每個 package<br/>→ output/build/套件名/"]
     PKG --> STG["函式庫與標頭檔<br/>→ output/staging/"]
     PKG --> TGT["要放上板子的檔案<br/>→ output/target/"]
@@ -150,7 +150,7 @@ flowchart LR
 |---|---|---|
 | `output/.config` | 完整設定（menuconfig 改的就是它） | 確認某個選項有沒有開 |
 | `output/build/<pkg>-<ver>/` | 每個 package 的原始碼與編譯過程；`.stamp_*` 檔記錄做到哪一步 | 某個 package 編譯失敗時 |
-| `output/host/` | 在 x86 主機上執行的工具，包含交叉編譯器 `aarch64-buildroot-linux-gnu-gcc` | M1–M3 自己交叉編譯程式時 |
+| `output/host/` | 在 x86 主機上執行的工具，包含交叉編譯器（`aarch64-…-gcc`） | M1–M3 自己交叉編譯程式時 |
 | `output/staging/` | 給交叉編譯用的 sysroot：target 的標頭檔與函式庫（含 debug symbol） | 編譯 daemon、連結函式庫時 |
 | `output/target/` | 「幾乎就是」板子上的根目錄，但擁有者、權限、device node 還沒處理 | 確認某個檔案有沒有被放進去 |
 | `output/images/` | 最終產物：`Image`、`*.dtb`、`rootfs.ext4`、`boot.vfat`、`sdcard.img` | 燒錄時 |
