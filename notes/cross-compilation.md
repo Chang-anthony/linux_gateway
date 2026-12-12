@@ -5,7 +5,7 @@
 ## 重點
 
 - **host** 是執行編譯的機器（Ubuntu, x86_64），**target** 是程式最後執行的機器（Pi 5, aarch64）。
-- 交叉編譯器「在 host 上執行，產生 target 的機器碼」，例如 `aarch64-buildroot-linux-gnu-gcc`。
+- 交叉編譯器「在 host 上執行，產生 target 的機器碼」，例如 `aarch64-buildroot-linux-gnu-gcc`（實際前綴在 L2 建完後看 `output/host/bin/`）。
 - 只換掉指令集還不夠：程式要連結 **target 上的 C 函式庫與標頭檔**，這組檔案叫 **sysroot**（Buildroot 的 `output/staging/`）。
 - 工具名稱的前綴 `aarch64-buildroot-linux-gnu` 叫 **tuple**：架構-供應商-作業系統-ABI。
 - 用錯編譯器的典型症狀：在板子上執行時出現 `Exec format error`，或是 `GLIBC_2.xx not found`。
@@ -19,7 +19,12 @@
 1. **指令集不同。** Ubuntu 的 `gcc` 產生 x86-64 機器碼，Pi 5 的 Cortex-A76 只看得懂 AArch64 指令。kernel 載入程式時會先檢查 ELF 標頭的架構欄位，不符合就直接拒絕執行（`Exec format error`）。
 2. **函式庫與 ABI 不同。** 就算兩邊都是 ARM，程式還要動態連結 libc。主機的 gcc 會去連主機的 `/usr/lib` 和 `/usr/include`，那是 Ubuntu 的 glibc 版本。如果 target 上的 glibc 比較舊，執行時會出現 `version 'GLIBC_2.xx' not found`；如果 target 用的是 musl 或 uClibc，則根本無法執行。
 
-所以 toolchain 的內容是「編譯器 + 對應 target 的 C 函式庫 + 標頭檔」一整組，而且 **toolchain 的 libc 必須和 rootfs 裡的 libc 是同一份**。這就是 M0 選擇 Buildroot 內建 toolchain 的原因：編譯器、sysroot、rootfs 都來自同一次建置，保證一致。
+所以 toolchain 的內容是「編譯器 + 對應 target 的 C 函式庫 + 標頭檔」一整組，而且 **toolchain 的 libc 必須和 rootfs 裡的 libc 是同一份**。Buildroot 用兩種方式保證這件事：
+
+- **內部 toolchain**（internal）：Buildroot 自己從原始碼建出 gcc 與 glibc，編譯器、sysroot、rootfs 來自同一次建置。
+- **外部 toolchain**（external，例如上游 `raspberrypi5_defconfig` 預設用的 Bootlin toolchain）：下載別人預先建好的 toolchain，Buildroot 再把**這個 toolchain 自帶的** libc 複製進 rootfs。所以 libc 一樣會一致，而且省去自己建 gcc 的時間。
+
+真正會出問題的，是用 toolchain 以外的地方（例如主機的 `/usr/lib`）拿到的函式庫。
 
 **sysroot 是什麼？** 交叉編譯時，編譯器要找 target 的 `stdio.h`、`libc.so`、你的 daemon 要用的 `libmosquitto.so`。這些檔案不能從主機的 `/usr` 拿，而是從一個「模擬 target 根目錄」的資料夾拿，這個資料夾就叫 sysroot。Buildroot 的 `output/staging/` 就是 sysroot：它和 `output/target/` 的內容相似，但保留了標頭檔、靜態函式庫和 debug symbol，因為這些只有編譯時需要，不必放上板子。
 

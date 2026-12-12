@@ -36,6 +36,11 @@
 - [交叉編譯：host、target、toolchain 與 sysroot](cross-compilation.md)
 - [映像式系統 vs 套件管理：Buildroot 與 apt 的根本差別](image-based-system.md)
 
+### 建置系統與版本管理
+
+- [用 git submodule 固定上游版本](git-submodule-pinning.md)
+- [Buildroot 的發行週期與 LTS](buildroot-releases.md)
+
 ### 儲存裝置與開機
 
 - [Pi 5 的開機鏈：BootROM → EEPROM bootloader → kernel](pi5-boot-chain.md)
