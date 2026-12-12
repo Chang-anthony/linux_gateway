@@ -30,7 +30,7 @@ linux/kernel-module/   serdev driver for the STM32 link
 linux/daemon/          gateway daemon
 linux/ota-tool/        OTA update tool
 docs/                  milestone plans, hardware, protocol, architecture
-notes/                 learning notes: one fundamental concept per file, with the why
+notes/                 learning notes by topic: one fundamental concept per file, with the why
 output/                build output, not committed
 ```
 
@@ -50,13 +50,13 @@ output/                build output, not committed
 This is a learning project, so every working session also records the fundamental concepts it touches in `notes/`.
 
 - **When.** Whenever a step relies on a concept worth understanding (how the boot chain works, why a device gets a given name, why Buildroot does X), write or update a note in the same session. Do not wait to be asked.
-- **One concept per file.** `notes/<kebab-case-topic>.md`. If a note on the concept exists, extend it instead of starting a new one.
-- **Format** (template in [notes/README.md](notes/README.md)):
+- **One concept per file, grouped by topic.** `notes/<topic>/<concept>.md`, both in kebab-case (for example `notes/boot-and-storage/pi5-boot-chain.md`). Reuse an existing topic folder when one fits. If a note on the concept exists, extend it instead of starting a new one.
+- **Format** (template in [notes/_template.md](notes/_template.md)):
   - **重點**: 3–5 concise bullets, enough to recall the whole idea at a glance.
   - **為什麼**: a detailed explanation of *why* it works this way: what problem the design solves, what breaks without it, and the trade-offs. Add a minimal example or command output when it helps.
   - Where it came up (milestone and step) and the date; links to related docs.
 - **Concepts, not procedures.** Step-by-step instructions belong in `docs/`; notes explain the reasoning behind them. Link between the two.
-- **Index.** Add each new note to the index in `notes/README.md`, under a topic heading.
+- **Index.** Add each new note to the index table in `notes/README.md`, under its topic.
 - **Commit** notes with the work that produced them, or as their own small commit.
 
 ## Language

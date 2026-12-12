@@ -169,7 +169,7 @@ sudo dd if=output/images/sdcard.img of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
 - 燒錄會覆寫整張卡：**每次都要先用 `lsblk` 確認目標**。之後可改用 `bmaptool` 加速。
-- 使用 microSD USB 讀卡機（2026-12-12 到手）：卡片在主機上是 `/dev/sdX`（`lsblk -o NAME,SIZE,RM,TRAN` 的 `TRAN` 為 `usb`），不是 `/dev/mmcblk0`。原因見 [notes/sd-card-device-names.md](../notes/sd-card-device-names.md)。
+- 使用 microSD USB 讀卡機（2026-12-12 到手）：卡片在主機上是 `/dev/sdX`（`lsblk -o NAME,SIZE,RM,TRAN` 的 `TRAN` 為 `usb`），不是 `/dev/mmcblk0`。原因見 [notes/boot-and-storage/sd-card-device-names.md](../notes/boot-and-storage/sd-card-device-names.md)。
 - 選配：寫一個 `scripts/flash.sh`，只接受可移除裝置（檢查 `/sys/block/*/removable`），避免誤寫系統磁碟。
 
 ### 步驟 9：開機驗證

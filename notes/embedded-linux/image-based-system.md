@@ -40,5 +40,5 @@
 ## 延伸
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
-- [PLAN.md](../PLAN.md) M4 OTA 更新
-- [docs/m0-guide.md](../docs/m0-guide.md) L0「為什麼用 Buildroot」
+- [PLAN.md](../../PLAN.md) M4 OTA 更新
+- [docs/m0-guide.md](../../docs/m0-guide.md) L0「為什麼用 Buildroot」

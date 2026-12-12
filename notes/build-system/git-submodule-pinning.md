@@ -55,5 +55,5 @@ git commit -m "Update Buildroot to 2026.02.4"
 ## 延伸
 
 - [Buildroot 的發行週期與 LTS](buildroot-releases.md)
-- [docs/m0-guide.md](../docs/m0-guide.md) L1
+- [docs/m0-guide.md](../../docs/m0-guide.md) L1
 - `git help submodule`

@@ -36,6 +36,6 @@
 
 ## 延伸
 
-- [Pi 5 的開機鏈](pi5-boot-chain.md)
+- [Pi 5 的開機鏈](../boot-and-storage/pi5-boot-chain.md)
 - [交叉編譯](cross-compilation.md)
-- [docs/architecture.md](../docs/architecture.md) 圖 1、圖 2
+- [docs/architecture.md](../../docs/architecture.md) 圖 1、圖 2

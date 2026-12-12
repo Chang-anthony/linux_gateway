@@ -39,7 +39,7 @@ BootROM 越小越好：它無法修正，有 bug 就是整批晶片的 bug。所
 
 ## 延伸
 
-- [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [嵌入式 Linux 的四大件](../embedded-linux/embedded-linux-components.md)
 - [SD 卡在 Linux 的裝置名稱](sd-card-device-names.md)（`root=/dev/mmcblk0p2` 的由來）
-- [docs/architecture.md](../docs/architecture.md) 圖 2：Pi 5 開機流程
+- [docs/architecture.md](../../docs/architecture.md) 圖 2：Pi 5 開機流程
 - [Raspberry Pi：bootloader 與 EEPROM 設定](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)

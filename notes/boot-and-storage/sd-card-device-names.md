@@ -40,5 +40,5 @@ mmcblk0      29.7G
 
 ## 延伸
 
-- [docs/m0-guide.md](../docs/m0-guide.md) L3 燒錄
-- [docs/architecture.md](../docs/architecture.md) SD 卡分割區配置
+- [docs/m0-guide.md](../../docs/m0-guide.md) L3 燒錄
+- [docs/architecture.md](../../docs/architecture.md) SD 卡分割區配置

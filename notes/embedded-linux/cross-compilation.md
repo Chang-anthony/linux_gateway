@@ -45,5 +45,5 @@ bash: ./output/target/bin/busybox: cannot execute binary file: Exec format error
 ## 延伸
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
-- [docs/architecture.md](../docs/architecture.md) 圖 3（`output/host/`、`output/staging/`）
+- [docs/architecture.md](../../docs/architecture.md) 圖 3（`output/host/`、`output/staging/`）
 - 實際驗證：M0 L2 建完後執行 `file output-upstream/target/bin/busybox`

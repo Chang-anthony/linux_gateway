@@ -112,4 +112,4 @@
 1. 其他待確認項目若無異議就沿用預設。
 2. 開始 M0（分支 `feat/boot`）：依 [docs/m0-guide.md](docs/m0-guide.md) 的 L0–L7 逐課進行，對應 [docs/m0-buildroot.md](docs/m0-buildroot.md) 的步驟 1–10。已確認 init 用 systemd、console 用 Raspberry Pi Debug Probe。
 3. microSD USB 讀卡機已到手，L3 燒錄與開機驗證（m0-buildroot.md 步驟 8–9）不再受硬體阻擋。
-4. 過程中遇到的基礎觀念記在 [notes/](notes/)（格式見 [notes/README.md](notes/README.md)）。
+4. 過程中遇到的基礎觀念記在 [notes/](notes/)（索引與寫法見 [notes/README.md](notes/README.md)）。
