@@ -109,6 +109,7 @@ $ filefrag -v /usr/bin/ls
 
 **相關觀念**
 
+- [MMU](mmu.md)：虛擬 → 實體這一段是怎麼翻譯的
 - [MCU 用位址，Linux 用名字](mcu-vs-linux-boot-addressing.md)：開機時怎麼找到下一階段
 - [Root filesystem（rootfs）](rootfs.md)：檔案系統的樹狀結構
 - [SD 卡裝置名稱](sd-card-device-names.md)

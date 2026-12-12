@@ -19,7 +19,7 @@ notes/
 
 | 課 | 課程筆記 | 這課的觀念 | 狀態 |
 |---|---|---|---|
-| L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[rootfs](common/rootfs.md)、[MCU vs Linux 定址](common/mcu-vs-linux-boot-addressing.md)、[三層位址](common/virtual-vs-physical-address.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
+| L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[rootfs](common/rootfs.md)、[MCU vs Linux 定址](common/mcu-vs-linux-boot-addressing.md)、[三層位址](common/virtual-vs-physical-address.md)、[MMU](common/mmu.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
 | L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md)、[make 目標與建置步驟](m0/l1-pin-buildroot/buildroot-make-targets.md) | 完成 |
 | L2 | 純上游建置 | | 下一課 |
 | L3 | 燒錄與第一次開機 | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)（先寫好的） | |
@@ -27,6 +27,18 @@ notes/
 | L5 | Board 檔案 | | |
 | L6 | 一條 make、燒錄、驗收 | | |
 | L7 | 文件與收尾 | | |
+
+## 提問紀錄
+
+上課中隨時提出的問題，以及 Claude 自己的更正。答案寫在觀念筆記裡，這裡只放索引。
+
+| 日期 | 問題 | 答案 | 狀態 |
+|---|---|---|---|
+| 2026-12-12 | rootfs 可以理解成主機 Ubuntu 的根目錄嗎？ | [rootfs](common/rootfs.md) | ✅ 方向對 |
+| 2026-12-12 | rootfs 是不是像 MCU 的 app 分割區，有固定的 physical address？ | [MCU 用位址，Linux 用名字](common/mcu-vs-linux-boot-addressing.md) | ⚠️ 規劃層次對，定址方式不對 |
+| 2026-12-12 | Linux 是一棵大樹嗎？physical 那邊我們看不到也改不到嗎？ | [三層位址](common/virtual-vs-physical-address.md)、[rootfs](common/rootfs.md) | ⚠️ 大多看得到，要權限 |
+| 2026-12-12 | MMU 是什麼？ | [MMU](common/mmu.md) | 有待驗證項目 |
+| 2026-12-12 | **Claude 更正**：Buildroot 的 Pi 5 kernel 是 4K page，不是 16K | [MMU](common/mmu.md)「Page 大小」 | 已更正 `docs/m0-buildroot.md` |
 
 ## 共同觀念（[common/](common/)）
 
@@ -36,6 +48,7 @@ notes/
 | [Root filesystem（rootfs）](common/rootfs.md) | 掛在 `/` 的檔案系統，kernel 以外的整個系統 | M0 L0、L2–L5；M4、M5 |
 | [MCU 用位址，Linux 用名字](common/mcu-vs-linux-boot-addressing.md) | MCU 跳到固定位址；Linux 靠分割表、檔案系統、路徑找下一階段 | M0 L0、L2、L5；M1、M4 |
 | [Linux 的三層位址](common/virtual-vs-physical-address.md) | 虛擬記憶體、實體記憶體、儲存區塊：誰管、看得到嗎、改得到嗎 | M0 L0、L2；M2、M3 |
+| [MMU](common/mmu.md) | CPU 裡把虛擬位址翻成實體位址、並檢查權限的硬體；MCU 只有 MPU | M0 L0、L3；M2、M3 |
 | [交叉編譯](common/cross-compilation.md) | host 與 target、tuple、sysroot | M0 L0、L2；M1、M3 |
 | [映像式系統 vs 套件管理](common/image-based-system.md) | Buildroot 和 apt 差在系統內容「何時、何處」決定 | M0 L0、L4；M4 |
 | [Pi 5 的開機鏈](common/pi5-boot-chain.md) | BootROM → EEPROM bootloader → config.txt → kernel → init | M0 L0、L3、L5；M4 |

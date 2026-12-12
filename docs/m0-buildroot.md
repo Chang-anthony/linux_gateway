@@ -16,7 +16,7 @@
 | 項目 | 決定 | 理由 |
 |---|---|---|
 | Buildroot 版本 | 固定在 **2026.02.x**（目前最新的 .02 系列，Buildroot 慣例的長期維護版），以 git submodule 放在 `buildroot/` | 版本可重現；之後升級只要改 submodule commit |
-| 基礎 defconfig | `raspberrypi5_defconfig`（AArch64，Pi 5 專用 16K page kernel） | 上游已維護好 firmware、kernel、`genimage` 設定 |
+| 基礎 defconfig | `raspberrypi5_defconfig`（AArch64；kernel 以 Raspberry Pi 的 `bcm2712_defconfig` 為基礎，再用 `linux-4k-page-size.fragment` 改成 4K page。2026-12-12 更正：原本誤寫為 16K） | 上游已維護好 firmware、kernel、`genimage` 設定 |
 | 建置方式 | out-of-tree：`make -C buildroot O=$PWD/output BR2_EXTERNAL=$PWD/br2-external linux_gateway_defconfig` | 原始碼樹保持乾淨，`output/` 可隨時砍掉重建 |
 | 開機流程 | Pi 5 原生 firmware（EEPROM bootloader → `config.txt` → kernel），**M0 不用 U-Boot** | 最少變數；M4 做 A/B 時再決定 tryboot 或 U-Boot |
 | Toolchain | **Bootlin 外部 toolchain**（aarch64、glibc、stable），沿用上游 `raspberrypi5_defconfig` 的設定（2026-12-12 確認） | 預先建好，省下自己建 gcc 的時間；上游已在 Pi 5 測過；Buildroot 會把 toolchain 自帶的 glibc 複製進 rootfs，libc 一樣一致 |

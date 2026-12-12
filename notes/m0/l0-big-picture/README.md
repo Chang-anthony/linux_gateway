@@ -43,6 +43,7 @@ flowchart LR
 | [Root filesystem（rootfs）](../../common/rootfs.md) | 掛在 `/` 的檔案系統；和主機 Ubuntu 的 `/` 是同一個概念（課後提問補充） |
 | [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md) | rootfs 不是固定位址的起始區（課後提問補充） |
 | [Linux 的三層位址](../../common/virtual-vs-physical-address.md) | 實體位址由 kernel 管理，root 看得到，driver 開發者改得到（課後提問補充） |
+| [MMU](../../common/mmu.md) | CPU 裡負責位址翻譯與權限檢查的硬體（課後提問補充） |
 | [交叉編譯](../../common/cross-compilation.md) | host、target、tuple、sysroot |
 | [映像式系統 vs 套件管理](../../common/image-based-system.md) | 系統內容「何時、何處」決定 |
 | [Pi 5 的開機鏈](../../common/pi5-boot-chain.md) | 每一階段在哪裡、為什麼要分階段 |
@@ -85,4 +86,9 @@ flowchart LR
 - `.map`：對。Cortex-M 沒有 MMU，`.map` 裡的位址就是實體位址。Linux 也有對應的東西（kernel 的 `System.map`、執行時的 `/proc/<pid>/maps`），但裡面大多是虛擬位址。
 - 樹狀檔案系統：對，而且只有一棵樹。rootfs 是樹幹，其他檔案系統（boot 分割區、`/proc`、`/sys`、`/dev`）用 mount 接到樹上。→ [rootfs](../../common/rootfs.md)「Linux 是一棵樹」
 - 看不到、改不到：**大多看得到，只是要有權限**。虛擬位址任何人都看得到；實體位址要 root（一般使用者看 `/proc/iomem` 全是 0）；檔案存在哪些區塊，用 `filefrag` 就看得到；只有 SD 卡內部 NAND 的位置完全看不到。一般程式改不到實體位址是 MMU 刻意提供的保護；寫 kernel、Device Tree 的人改得到，M2 就會碰到。→ [Linux 的三層位址](../../common/virtual-vs-physical-address.md)
+
+**MMU 是什麼？**
+
+- MMU 是 CPU 裡的硬體，每次存取記憶體都把虛擬位址翻成實體位址，依據 kernel 為每個行程建立的 page table，同時檢查權限；違規就產生 page fault，真的寫錯就是 `Segmentation fault`。STM32F4 只有 MPU（設定權限、不翻譯），所以跑不了完整的 Linux。→ [MMU](../../common/mmu.md)
+- **Claude 的更正**：查 MMU 的 page 大小時，發現 `docs/m0-buildroot.md` 把 Buildroot 的 Pi 5 kernel 寫成 16K page，實際上是 4K（`linux-4k-page-size.fragment`），已更正。為什麼改成 4K，還待驗證。
 
