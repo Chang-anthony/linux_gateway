@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | [L0](#l0嵌入式-linux-的全貌) | 嵌入式 Linux 的全貌 | — | 30 分鐘閱讀 | [L0 筆記](../notes/m0/l0-big-picture/README.md) |
 | [L1](#l1host-環境與固定-buildroot-版本) | Host 環境與固定 Buildroot 版本 | 步驟 1–2 | 20 分鐘 | [L1 筆記](../notes/m0/l1-pin-buildroot/README.md) |
-| [L2](#l2先建一次純上游映像) | 先建一次純上游映像 | 步驟 3 | 1 小時（多數在等） |  |
+| [L2](#l2先建一次純上游映像) | 先建一次純上游映像 | 步驟 3 | 1 小時（多數在等） || [L2 筆記](../notes/m0/l2-upstream-build/README.md) |
 | [L3](#l3燒錄與第一次開機) | 燒錄與第一次開機 | 步驟 3、8、9 | 45 分鐘 |  |
 | [L4](#l4br2-external-與自己的-defconfig) | br2-external 與自己的 defconfig | 步驟 4–5 | 1 小時 |  |
 | [L5](#l5board-檔案overlaypost-buildpost-image) | Board 檔案：overlay、post-build、post-image | 步驟 6 | 1.5 小時 |  |
@@ -46,7 +46,7 @@
 
 - **host**：你正在打指令的電腦（Ubuntu）
 - **target**：最後要跑程式的板子（Pi 5）
-- **tuple**：`aarch64-buildroot-linux-gnu` = 架構-供應商-作業系統-ABI，toolchain 的工具都以它為前綴
+- **tuple**：`aarch64-buildroot-linux-gnu` = 架構-供應商-作業系統-ABI，用來精確描述 target。我們的外部 toolchain 在 Buildroot 裡的工具名稱用較短的前綴 `aarch64-linux-`（例如 `aarch64-linux-gcc`），完整 tuple 則出現在 sysroot 的目錄名稱裡（2026-12-14 更正）
 
 **3. 為什麼用 Buildroot？**
 
@@ -132,6 +132,8 @@ git commit -m "Add Buildroot 2026.02.<x> as a submodule"
 
 ## L2：先建一次純上游映像
 
+> 課程筆記：[l2-upstream-build](../notes/m0/l2-upstream-build/README.md)
+
 ### 觀念
 
 **1. 為什麼先建「沒改過」的版本。** 第一次開機失敗的原因可能有很多：電源、SD 卡、EEPROM 版本、線材、建置環境。如果一開始就加了自己的設定，失敗時分不清是誰的錯。先用上游 `raspberrypi5_defconfig` 建一次、開機成功，就把硬體與工具鏈這些變數全部排除。之後再壞，一定是你改的東西造成的。這是嵌入式除錯最重要的習慣：**先建立已知可用的基準線，再一次改一個變數。**
@@ -215,7 +217,7 @@ time make -C buildroot O=$PWD/output-upstream 2>&1 | tee output-upstream.log
 
 **為什麼要打：** 這就是真正的建置：下載 Bootlin toolchain、下載並編譯 kernel 與每個 package、組出 rootfs、最後呼叫 genimage 產生 `sdcard.img`。
 
-- **為什麼加 `time`**：記下首次建置時間，M0 完成時要寫進 PLAN.md，之後比較 ccache 和快取帶來的加速效果。
+- **為什麼加 `time`**：記下首次建置時間，M0 完成時要寫進 PLAN.md，之後比較 ccache 和快取帶來的加速效果。**注意：`time` 的結果印在終端機上，不會進 log**，因為 `time` 是 shell 的關鍵字，它的輸出直接寫到 shell 的 stderr，不經過後面的 pipe。沒記到的話，可以看 `output-upstream/build/build-time.log`：Buildroot 把每個 package 每一步的開始、結束時間都記在這裡。
 - **為什麼加 `2>&1 | tee`**：建置輸出有幾萬行，失敗時錯誤訊息通常在最後面。存成 log 之後，可以用 `tail -50 output-upstream.log` 或 `grep -n 'Error' output-upstream.log` 找問題，也方便貼給 Claude。
 - **為什麼不加 `-j12`**：Buildroot 一次建一個 package，每個 package 內部會自動用多核心編譯（`BR2_JLEVEL`）。頂層加 `-j` 沒有幫助，還可能讓輸出交錯，難以閱讀。
 - **`output-upstream.log` 不會被 commit**：`.gitignore` 已經排除了 `/output*.log`。
@@ -291,7 +293,7 @@ ls output-upstream/host/bin/ | grep -- '-gcc$'
 file output-upstream/target/bin/busybox
 ```
 
-第一條列出 toolchain 的交叉編譯器（`grep -- '-gcc$'` 找以 `-gcc` 結尾的檔名；`--` 告訴 grep 後面不是選項）。第二條用 `file` 讀取 ELF 標頭，看它是給哪個架構的。**為什麼：** 這是 [交叉編譯](../notes/common/cross-compilation.md) 的實際證據：編譯器的前綴就是 tuple，而 busybox 是 `ARM aarch64`，不是你主機的 `x86-64`。
+第一條列出 toolchain 的交叉編譯器（`grep -- '-gcc$'` 找以 `-gcc` 結尾的檔名；`--` 告訴 grep 後面不是選項）。第二條用 `file` 讀取 ELF 標頭，看它是給哪個架構的。**為什麼：** 這是 [交叉編譯](../notes/common/cross-compilation.md) 的實際證據：編譯器叫 `aarch64-linux-gcc`（不是主機的 `gcc`），而 busybox 是 `ARM aarch64`，不是你主機的 `x86-64`。
 
 ```bash
 du -sh output-upstream/*/

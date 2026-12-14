@@ -1,7 +1,7 @@
 # M0 L1：Host 環境與固定 Buildroot 版本
 
 > 狀態：完成（2026-12-12）。講義：[docs/m0-guide.md L1](../../../docs/m0-guide.md#l1host-環境與固定-buildroot-版本)。
-> 上一課：[L0 嵌入式 Linux 的全貌](../l0-big-picture/README.md)　下一課：L2 純上游建置（尚未上課）
+> 上一課：[L0 嵌入式 Linux 的全貌](../l0-big-picture/README.md)　下一課：[L2 純上游建置](../l2-upstream-build/README.md)
 
 ## 這課做了什麼
 

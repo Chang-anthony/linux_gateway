@@ -135,6 +135,8 @@ $ du -sh /usr
 **相關觀念**
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [Init 系統](init-system.md)：rootfs 裡的 `/sbin/init`
+- [Buildroot 的 output 目錄](buildroot-output-dirs.md)：`target/` 打包後就是 rootfs
 - [MCU 用位址，Linux 用名字](mcu-vs-linux-boot-addressing.md)：kernel 怎麼找到 rootfs，和 MCU 的差別
 - [Linux 的三層位址](virtual-vs-physical-address.md)：檔案背後的區塊、記憶體位址
 - [Pi 5 的開機鏈](pi5-boot-chain.md)：kernel 依 `root=` 掛上 rootfs

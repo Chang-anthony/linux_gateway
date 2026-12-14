@@ -5,9 +5,11 @@
 ## 重點
 
 - **host** 是執行編譯的機器（Ubuntu, x86_64），**target** 是程式最後執行的機器（Pi 5, aarch64）。
-- 交叉編譯器「在 host 上執行，產生 target 的機器碼」，例如 `aarch64-buildroot-linux-gnu-gcc`（實際前綴在 L2 建完後看 `output/host/bin/`）。
+- 交叉編譯器「在 host 上執行，產生 target 的機器碼」，我們的是 `output/host/bin/aarch64-linux-gcc`（L2 實際確認）。
 - 只換掉指令集還不夠：程式要連結 **target 上的 C 函式庫與標頭檔**，這組檔案叫 **sysroot**（Buildroot 的 `output/staging/`）。
-- 工具名稱的前綴 `aarch64-buildroot-linux-gnu` 叫 **tuple**：架構-供應商-作業系統-ABI。
+- **tuple** `aarch64-buildroot-linux-gnu` = 架構-供應商-作業系統-ABI，用來精確描述 target。工具名稱的前綴可能用完整 tuple，也可能用縮寫：我們的外部 toolchain 在 Buildroot 裡叫 `aarch64-linux-gcc`，完整 tuple 出現在 sysroot 目錄 `host/aarch64-buildroot-linux-gnu/sysroot`。
+
+> 更正紀錄（2026-12-14）：原本寫成編譯器叫 `aarch64-buildroot-linux-gnu-gcc`，L2 建完後查證，實際名稱是 `aarch64-linux-gcc`（前綴來自 `BR2_TOOLCHAIN_EXTERNAL_PREFIX="$(ARCH)-linux"`）。
 - 用錯編譯器的典型症狀：在板子上執行時出現 `Exec format error`，或是 `GLIBC_2.xx not found`。
 
 ## 為什麼

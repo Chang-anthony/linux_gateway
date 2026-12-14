@@ -70,6 +70,8 @@ BootROM 越小越好：它無法修正，有 bug 就是整批晶片的 bug。所
 **相關觀念**
 
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
+- [`sdcard.img` 怎麼組出來](sdcard-image-assembly.md)：boot 分割區裡的檔案從哪來
+- [tty 與 console](tty-and-console.md)：`cmdline.txt` 的 `console=`
 - [SD 卡在 Linux 的裝置名稱](sd-card-device-names.md)：`root=/dev/mmcblk0p2` 的由來
 
 **文件**
