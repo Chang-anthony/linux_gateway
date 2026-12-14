@@ -58,6 +58,7 @@ flowchart LR
 | [BusyBox](../../common/busybox.md) | 一個執行檔用 symlink 扮演幾百個指令（課後提問） |
 | [fakeroot](../../common/fakeroot.md) | 打包時讓映像裡的擁有者變成 root（驗證 ②） |
 | [Exit status](../../common/exit-status.md) | `&&`、`set -e` 靠程式回傳的數字決定（驗證 ③） |
+| [binfmt_misc 與 qemu-user](../../common/binfmt-qemu-user.md) | 主機為什麼能執行 aarch64 的 busybox（課後實測） |
 
 也用到：[交叉編譯](../../common/cross-compilation.md)（`aarch64-linux-gcc`、`file busybox`）、[MMU](../../common/mmu.md)（kernel 確認為 4K page）。
 
@@ -134,7 +135,21 @@ flowchart LR
 - 後半 ✅：這行產生 120 MB 的 `rootfs.ext2`（`rootfs.ext4` 是指向它的 symlink）。
 - 前半 ❌：改擁有者的是腳本**第一行** `chown -h -R 0:0`。`mkfs.ext4` 不改任何東西，它用 `-d` 讀目錄內容，把讀到的（fakeroot 提供的假擁有者）寫進映像。每個參數的意思和來源選項，見 [fakeroot](../../common/fakeroot.md)「`mkfs.ext4` 那一行逐項拆解」。
 
+**三個收尾驗證（Anthony 請 Claude 直接做，2026-12-14）**
+
+1. **讀 inittab，哪幾行是 sysinit、哪幾行是 respawn？**
+   - 17 行有效設定：第 1–12 行是 `sysinit`（掛 `/proc`、把 `/` 重新掛成可寫、`mount -a`、建 `/dev/fd` 等 symlink、設 hostname，最後執行 `rcS`）；第 13–14 行是 `respawn`（`console` 和 `tty1` 的 getty）；第 15–17 行是 `shutdown`。
+   - 值得注意：`rcS` 啟動的 syslogd、crond 都**不是** respawn，掛掉沒人重啟。→ [Init 系統](../../common/init-system.md)「上游 inittab 逐行」
+2. **在主機上直接執行 busybox 會出現什麼錯誤？** 和預期不同，見下方旁支的 Claude 更正。
+   - 實際是 `aarch64-binfmt-P: Could not open '/lib/ld-linux-aarch64.so.1'`，exit 255。主機裝了 qemu-user-static，kernel 透過 binfmt_misc 把 aarch64 程式交給 qemu；qemu 在主機的 `/lib` 找不到 aarch64 的動態連結器。
+   - 設定 `QEMU_LD_PREFIX=$PWD/output-upstream/target` 後就能執行：`busybox --list` 有 279 個 applet，執行 symlink `target/bin/ls` 會表現得像 ls。→ [binfmt_misc 與 qemu-user](../../common/binfmt-qemu-user.md)
+3. **新的 daemon 要取名 S30 還是 S60？** **S60**。
+   - `rcS` 依檔名順序執行，網路在 `S40network`；S30 會在網路設定之前啟動。
+   - 但檔名順序只保證「執行過」，不保證「準備好」，也沒有相依性和自動重啟。M3 用 systemd 的 `After=`、`Wants=network-online.target`、`Restart=on-failure` 解決。→ [Init 系統](../../common/init-system.md)「靠檔名排順序」
+
 ## 旁支
+
+- **Claude 的更正（2026-12-14）**：[BusyBox](../../common/busybox.md) 和 [交叉編譯](../../common/cross-compilation.md) 原本寫「在 x86 主機上直接執行 busybox 會出現 `Exec format error`，要等 L3 才能執行」。實測在你的主機上不是這樣：主機裝了 qemu-user-static，錯誤是找不到 aarch64 動態連結器，設定 `QEMU_LD_PREFIX` 後可以執行。「x86 CPU 不能執行 aarch64 指令」仍然成立，是 qemu 用軟體模擬。兩份筆記都已更正並加上更正紀錄。
 
 - **Claude 的更正**：筆記和講義原本寫交叉編譯器叫 `aarch64-buildroot-linux-gnu-gcc`。實際查 `output-upstream/host/bin/`，外部 Bootlin toolchain 在 Buildroot 裡叫 **`aarch64-linux-gcc`**（前綴來自 `BR2_TOOLCHAIN_EXTERNAL_PREFIX="$(ARCH)-linux"`），而且是指向 `toolchain-wrapper` 的 symlink；完整 tuple 只出現在 sysroot 的目錄名稱。已更正 [交叉編譯](../../common/cross-compilation.md) 與講義 L0、L2。
 - **MMU 筆記的待驗證項目有結果了**：kernel `.config` 確認為 `CONFIG_ARM64_4K_PAGES=y`，Raspberry Pi 的 `bcm2712_defconfig` 確認為 16K。

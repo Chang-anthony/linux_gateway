@@ -55,9 +55,21 @@ C 程式的 `main(int argc, char *argv[])` 裡，`argv[0]` 是**執行時用的�
 
 **注意功能差異：** 在 Pi 5 上打指令時，有些 GNU 選項可能不存在。例如 BusyBox 的 `ls` 不一定支援 Ubuntu 上 `ls` 的每一個選項。看到 `invalid option` 時，先想到「這是 BusyBox 版的指令」。
 
-### 為什麼看不到 `busybox --list` 的結果
+### 在主機上也能執行 busybox（靠 qemu）
 
-`busybox --list` 可以列出所有 applet，但它是 aarch64 的程式，在你的 x86 主機上執行會出現 `Exec format error`（見 [交叉編譯](cross-compilation.md)）。在主機上只能看建置時產生的清單，或數 symlink；L3 開機後才能在 Pi 5 上直接執行。
+`busybox --list` 可以列出所有 applet。busybox 是 aarch64 的程式，但你的主機裝了 qemu-user-static，所以設定 `QEMU_LD_PREFIX` 指到 `target/` 之後，可以直接在主機上執行（見 [binfmt_misc 與 qemu-user](binfmt-qemu-user.md)）：
+
+```text
+$ export QEMU_LD_PREFIX=$PWD/output-upstream/target
+$ output-upstream/target/bin/busybox --list | wc -l
+279
+$ output-upstream/target/bin/ls -l output-upstream/target/etc/inittab     ← 執行的是 symlink「ls」
+-rw-r--r--    1 1000     1000   1339 … inittab
+$ output-upstream/target/bin/busybox ls --version
+ls: unrecognized option '--version'                                       ← GNU ls 有，BusyBox 沒有
+```
+
+> 更正紀錄（2026-12-14）：原本寫「在 x86 主機上執行會出現 `Exec format error`，L3 開機後才能執行」。實測發現主機有 qemu-user-static，可以執行。
 
 ```text
 # 2026-12-14 在 output-upstream/ 實際查詢
@@ -77,8 +89,10 @@ $ find target -lname '*busybox' | wc -l
 |---|---|---|
 | 指令都是指向 busybox 的 symlink | `ls -l output-upstream/target/bin/ \| head -20` | ✅ 2026-12-14（Claude）；待 Anthony |
 | 有幾百個 applet | `find output-upstream/target -lname '*busybox' \| wc -l`；建置清單 `output-upstream/build/busybox-*/busybox.links` 的行數 | ✅ 2026-12-14（Claude）：symlink 269 個、清單 279 行 |
-| busybox 是 aarch64 程式，主機上不能執行 | `file output-upstream/target/bin/busybox`，再試著執行它 | 待 Anthony |
-| BusyBox 靠 argv[0] 決定扮演誰 | L3 在 Pi 5 上執行 `busybox ls /` 和 `ls /`，結果應該相同 | 待 L3 |
+| busybox 是 aarch64 程式 | `file output-upstream/target/bin/busybox` | ✅ 2026-12-14（Claude） |
+| 主機上直接執行會失敗 | 直接執行它 | ✅ 2026-12-14（Claude）：不是 Exec format error，而是找不到 aarch64 動態連結器（主機有 qemu） |
+| BusyBox 靠 argv[0] 決定扮演誰 | 透過 qemu 執行 symlink `target/bin/ls`，它表現得像 ls | ✅ 2026-12-14（Claude，主機 qemu）；Pi 5 上待 L3 |
+| BusyBox 的指令比 GNU 精簡 | `busybox ls --version` | ✅ 2026-12-14（Claude）：`unrecognized option` |
 
 ## 相關
 
@@ -91,7 +105,8 @@ $ find target -lname '*busybox' | wc -l
 
 - [Init 系統](init-system.md)：BusyBox 的 init applet 怎麼運作
 - [rootfs](rootfs.md)：`/bin`、`/sbin` 裡放的是什麼
-- [交叉編譯](cross-compilation.md)：為什麼主機上不能直接執行 busybox
+- [交叉編譯](cross-compilation.md)：busybox 是 aarch64 程式
+- [binfmt_misc 與 qemu-user](binfmt-qemu-user.md)：為什麼在你的主機上還是能執行
 
 **文件**
 

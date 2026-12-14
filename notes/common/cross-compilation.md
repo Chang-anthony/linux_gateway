@@ -57,7 +57,10 @@ output/target/bin/busybox: ELF 64-bit LSB executable, ARM aarch64, ... dynamical
 # 在 x86 主機上直接執行 aarch64 程式
 $ ./output/target/bin/busybox
 bash: ./output/target/bin/busybox: cannot execute binary file: Exec format error
+# ↑ 沒裝 qemu-user-static 的機器才會這樣。你的主機裝了，結果不同，見下方更正
 ```
+
+> 更正紀錄（2026-12-14）：上面「在 x86 主機上直接執行 aarch64 程式會出現 `Exec format error`」只在沒有 qemu-user-static 的機器上成立。Anthony 的主機透過 binfmt_misc 註冊了 qemu-aarch64，實際結果是 `Could not open '/lib/ld-linux-aarch64.so.1'`；設定 `QEMU_LD_PREFIX` 後甚至能執行。CPU 層面「x86 不能執行 aarch64 指令」仍然成立，qemu 是用軟體模擬。詳見 [binfmt_misc 與 qemu-user](binfmt-qemu-user.md)。
 
 ## 相關
 

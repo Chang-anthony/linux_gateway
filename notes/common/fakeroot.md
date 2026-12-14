@@ -130,7 +130,7 @@ flowchart LR
 | rootfs.ext4 裡的擁有者是 root | `output-upstream/host/sbin/debugfs -R 'stat /etc/passwd' output-upstream/images/rootfs.ext4`，看 `User:` | ✅ 2026-12-14（Claude）：`User: 0` |
 | 映像裡 /bin 全是 root、target/ 裡全是你 | `debugfs -R 'ls -l /bin'` 對照 `ls -ln output-upstream/target/bin` | ✅ 2026-12-14（Anthony）：`0 0` 對 `1000 1000` |
 | busybox 在映像裡是 setuid（4755） | 上面兩個輸出的權限欄；`grep busybox output-upstream/build/buildroot-fs/full_devices_table.txt` | ✅ 2026-12-14（Claude） |
-| BusyBox 對不需要的 applet 放棄 root 權限 | 查 `output-upstream/build/busybox-*/.config` 的 `CONFIG_FEATURE_SUID`，讀 BusyBox 原始碼 `libbb/appletlib.c` | 待驗證 |
+| BusyBox 對不需要的 applet 放棄 root 權限 | 查 `output-upstream/build/busybox-*/.config` 的 `CONFIG_FEATURE_SUID`，讀 BusyBox 原始碼 `libbb/appletlib.c` | 部分：2026-12-14（Claude）確認 `CONFIG_FEATURE_SUID=y`；放棄權限的程式碼還沒讀，仍待驗證 |
 | target/ 裡沒有 kernel | `find output-upstream/target -name 'Image*'` 沒有輸出 | ✅ 2026-12-14（Anthony） |
 | 打包在 fakeroot 裡執行 | `grep -n fakeroot buildroot/fs/common.mk` | ✅ 2026-12-14（Claude） |
 | 開機後 device node 由 devtmpfs 建立 | L3 在 Pi 5 上 `mount \| grep devtmpfs`、`ls /dev/ttyAMA*` | 待 L3 |

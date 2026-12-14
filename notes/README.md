@@ -21,7 +21,7 @@ notes/
 |---|---|---|---|
 | L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[rootfs](common/rootfs.md)、[MCU vs Linux 定址](common/mcu-vs-linux-boot-addressing.md)、[三層位址](common/virtual-vs-physical-address.md)、[MMU](common/mmu.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
 | L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md)、[make 目標與建置步驟](m0/l1-pin-buildroot/buildroot-make-targets.md) | 完成 |
-| L2 | [純上游建置](m0/l2-upstream-build/README.md) | 共同：[init 系統](common/init-system.md)、[output 目錄](common/buildroot-output-dirs.md)、[sdcard.img 組裝](common/sdcard-image-assembly.md)、[tty 與 console](common/tty-and-console.md)、[BusyBox](common/busybox.md)、[fakeroot](common/fakeroot.md)、[exit status](common/exit-status.md) | 完成 |
+| L2 | [純上游建置](m0/l2-upstream-build/README.md) | 共同：[init 系統](common/init-system.md)、[output 目錄](common/buildroot-output-dirs.md)、[sdcard.img 組裝](common/sdcard-image-assembly.md)、[tty 與 console](common/tty-and-console.md)、[BusyBox](common/busybox.md)、[fakeroot](common/fakeroot.md)、[exit status](common/exit-status.md)、[binfmt_misc 與 qemu-user](common/binfmt-qemu-user.md) | 完成 |
 | L3 | 燒錄與第一次開機 | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)（先寫好的） | 下一課 |
 | L4 | br2-external 與 defconfig | | |
 | L5 | Board 檔案 | | |
@@ -47,6 +47,9 @@ notes/
 | 2026-12-14 | `diff … && echo 相同` 印出相同，代表照 defconfig 產生的結果相同？ | [Exit status](common/exit-status.md)、[sdcard.img 組裝](common/sdcard-image-assembly.md) | ✅ 補上「複製」與「產生」的區別 |
 | 2026-12-14 | `mkfs.ext4 … "120M"` 這行是改成 root 再產生映像？ | [fakeroot](common/fakeroot.md)「mkfs.ext4 逐項拆解」 | ⚠️ 擁有者是 chown 那行改的 |
 | 2026-12-14 | （發現）busybox 在映像裡是 setuid 4755 | [fakeroot](common/fakeroot.md)「意外發現」 | ✅；BusyBox 放棄權限的機制待驗證 |
+| 2026-12-14 | inittab 哪幾行是 sysinit、哪幾行是 respawn？（Claude 代做） | [Init 系統](common/init-system.md)「上游 inittab 逐行」 | ✅ 1–12 sysinit、13–14 respawn、15–17 shutdown |
+| 2026-12-14 | 主機上直接執行 busybox 會出現什麼錯誤？（Claude 代做） | [binfmt_misc 與 qemu-user](common/binfmt-qemu-user.md) | ⚠️ Claude 更正：不是 Exec format error，主機有 qemu |
+| 2026-12-14 | 新的 daemon 取 S30 還是 S60？（Claude 代做） | [Init 系統](common/init-system.md)「靠檔名排順序」 | ✅ S60；檔名順序的限制 |
 | 2026-12-14 | BusyBox init 是什麼 init system？ | [BusyBox](common/busybox.md)、[Init 系統](common/init-system.md)「BusyBox init 怎麼運作」 | ✅ |
 | 2026-12-14 | **Claude 更正**：交叉編譯器叫 `aarch64-linux-gcc`，不是 `aarch64-buildroot-linux-gnu-gcc` | [交叉編譯](common/cross-compilation.md)、[output 目錄](common/buildroot-output-dirs.md) | 已更正筆記與講義 |
 | 2026-12-12 | **Claude 更正**：Buildroot 的 Pi 5 kernel 是 4K page，不是 16K | [MMU](common/mmu.md)「Page 大小」 | 已更正 `docs/m0-buildroot.md` |
@@ -68,6 +71,7 @@ notes/
 | [tty 與 console](common/tty-and-console.md) | `ttyAMA10` 的名字拆解；console 是 kernel 輸出，getty 是登入程式 | M0 L2、L3、L4、L5；M1、M2 |
 | [MMU](common/mmu.md) | CPU 裡把虛擬位址翻成實體位址、並檢查權限的硬體；MCU 只有 MPU | M0 L0、L3；M2、M3 |
 | [交叉編譯](common/cross-compilation.md) | host 與 target、tuple、sysroot | M0 L0、L2；M1、M3 |
+| [binfmt_misc 與 qemu-user](common/binfmt-qemu-user.md) | kernel 把 aarch64 程式交給 qemu 模擬；要用 `QEMU_LD_PREFIX` 指到 target/ | M0 L2；M3 |
 | [映像式系統 vs 套件管理](common/image-based-system.md) | Buildroot 和 apt 差在系統內容「何時、何處」決定 | M0 L0、L4；M4 |
 | [Pi 5 的開機鏈](common/pi5-boot-chain.md) | BootROM → EEPROM bootloader → config.txt → kernel → init | M0 L0、L3、L5；M4 |
 | [SD 卡裝置名稱](common/sd-card-device-names.md) | USB 讀卡機是 `/dev/sdX`，Pi 5 上是 `/dev/mmcblk0` | M0 L3、L5、L6 |

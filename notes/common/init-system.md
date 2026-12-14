@@ -96,6 +96,72 @@ init 先依序做完 sysinit 的工作，再透過 `rcS` 按檔名順序啟動�
 
 這也點出了 systemd 要解決的問題：數字順序只能「一個接一個」，無法表達「A 需要 B，但 C 和 D 可以同時啟動」；服務掛掉時，除了 inittab 裡少數 `respawn` 的項目，也沒有人會重新啟動它。
 
+### 上游 inittab 逐行（2026-12-14 實際內容）
+
+```text
+ 1  ::sysinit:/bin/mount -t proc proc /proc
+ 2  ::sysinit:/bin/mount -o remount,rw /
+ 3  ::sysinit:/bin/mkdir -p /dev/pts /dev/shm
+ 4  ::sysinit:/bin/mount -a
+ 5  ::sysinit:/bin/mkdir -p /run/lock/subsys
+ 6  ::sysinit:/sbin/swapon -a
+ 7  null::sysinit:/bin/ln -sf /proc/self/fd /dev/fd
+ 8  null::sysinit:/bin/ln -sf /proc/self/fd/0 /dev/stdin
+ 9  null::sysinit:/bin/ln -sf /proc/self/fd/1 /dev/stdout
+10  null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
+11  ::sysinit:/bin/hostname -F /etc/hostname
+12  ::sysinit:/etc/init.d/rcS
+13  console::respawn:/sbin/getty -L  console 0 vt100 # GENERIC_SERIAL
+14  tty1::respawn:/sbin/getty -L  tty1 0 vt100 # HDMI console
+15  ::shutdown:/etc/init.d/rcK
+16  ::shutdown:/sbin/swapoff -a
+17  ::shutdown:/bin/umount -a -r
+```
+
+| 行 | action | 做什麼、為什麼 |
+|---|---|---|
+| 1 | sysinit | 掛上 `/proc`，後面很多指令要讀它 |
+| 2 | sysinit | **把 `/` 重新掛成可寫**。`cmdline.txt` 沒寫 `rw`，kernel 預設以**唯讀**掛上 rootfs，init 再改成可寫。M5 做唯讀 rootfs 時，就是拿掉這一步 |
+| 3–5 | sysinit | 建立 `/dev/pts`、`/dev/shm`、`/run/lock/subsys` 目錄；`mount -a` 掛上 `/etc/fstab` 列出的所有檔案系統 |
+| 6 | sysinit | 啟用 swap（上游沒有 swap，這行不做事） |
+| 7–10 | sysinit | 建立 `/dev/fd`、`/dev/stdin` 等 symlink；`null::` 表示輸出丟到 `/dev/null`，不印在 console 上 |
+| 11 | sysinit | 從 `/etc/hostname` 設定主機名稱 |
+| 12 | sysinit | 執行 `rcS`，依序啟動 `S01`～`S50` 的服務 |
+| 13 | **respawn** | 在 `console`（ttyAMA10）開 getty；登出後重新啟動 |
+| 14 | **respawn** | 在 `tty1`（HDMI）開 getty |
+| 15–17 | shutdown | 關機時：`rcK` 反向停止服務、關 swap、把所有檔案系統卸載或改唯讀 |
+
+sysinit 有 12 行，respawn 只有 2 行（兩個 getty）。**`rcS` 啟動的服務（syslogd、crond…）都不是 respawn**：它們掛掉的話，沒有人會重新啟動。
+
+### 靠檔名排順序：新的 daemon 取 S30 還是 S60？
+
+```text
+$ ls output-upstream/target/etc/init.d/
+rcK  rcS  S01seedrng  S01syslogd  S02klogd  S02sysctl  S11modules  S40network  S50crond
+```
+
+一個需要網路的 daemon 要取 **`S60…`**（或任何大於 40 的數字）。`rcS` 依檔名順序執行，`S30` 會在 `S40network` **之前**啟動，那時網路還沒設定。
+
+但即使取 S60，這種做法還是有幾個根本問題：
+
+1. **「執行過」不等於「準備好」。** `S40network` 只是執行 `ifup -a` 就結束了，如果是 DHCP，拿到 IP 可能還要幾秒。S60 啟動時，網路可能還沒真的能用。
+2. **只能表達「排在誰後面」，不能表達「需要誰」。** 檔名只是一個全域的數字順序，看不出 S60 是因為需要網路、還是需要 crond 才排在後面。
+3. **全部依序執行，不能平行。** 兩個互不相干的服務，也必須一個等另一個。
+4. **數字會衝突、會不夠用。** 已經有兩個 `S01`、兩個 `S02`；各 package 自己挑數字，要插到中間時可能沒有空位。
+5. **掛掉沒人管。** 只有 inittab 裡 respawn 的項目會被重新啟動。
+
+systemd 用 unit 檔明確寫出相依性來解決這些問題，M3 的 daemon 會寫成：
+
+```ini
+[Unit]
+Wants=network-online.target      # 需要網路「真的可用」，不只是設定過
+After=network-online.target      # 並且排在它之後
+
+[Service]
+ExecStart=/usr/bin/gateway-daemon
+Restart=on-failure               # 掛掉自動重啟
+```
+
 ### BusyBox init 與 systemd 的取捨
 
 | | BusyBox init（上游） | systemd（我們） |
