@@ -92,3 +92,20 @@ flowchart LR
 - MMU 是 CPU 裡的硬體，每次存取記憶體都把虛擬位址翻成實體位址，依據 kernel 為每個行程建立的 page table，同時檢查權限；違規就產生 page fault，真的寫錯就是 `Segmentation fault`。STM32F4 只有 MPU（設定權限、不翻譯），所以跑不了完整的 Linux。→ [MMU](../../common/mmu.md)
 - **Claude 的更正**：查 MMU 的 page 大小時，發現 `docs/m0-buildroot.md` 把 Buildroot 的 Pi 5 kernel 寫成 16K page，實際上是 4K（`linux-4k-page-size.fragment`），已更正。為什麼改成 4K，還待驗證。
 
+**MMU 的驗證題（2026-12-14 回答）**
+
+① `VmSize` 大、`VmRSS` 小，是因為要實際讀到才會載入記憶體嗎？ ✅
+
+- 我的結果：`VmSize: 9288 kB`、`VmRSS: 2436 kB`。
+- 補充：對，這就是 demand paging。兩個原因讓 VmSize 變大：(a) libc 等檔案整個被映射進位址空間，但只有用到的頁會讀進 RAM；(b) 程式預留了 heap、stack 的空間但還沒使用。也要注意 RSS 會把共用的 libc 頁算進每個行程，所以把所有行程的 RSS 加起來，會比實際使用的 RAM 多。實驗：[MMU 筆記的 mmap 實驗](../../common/mmu.md)。
+
+② 查 fragment 的 commit：結果錯了，只看得到開發者？ ✅ 查得對，結論要精確一點
+
+- 實際結果：只有一個 commit `d9a0954`（作者 Gaël PORTAY，2024-02-09），訊息只寫「configs: add raspberrypi 5 defconfig」，**沒有說明為什麼改成 4K**。
+- 所以不是「推測錯了」，而是 **commit message 無法證明也無法否定**，推測維持「待驗證」。下一步可以查 Buildroot mailing list 上這個 patch 的討論。查證的價值就在這裡：知道「這個來源沒有答案」也是一個結果。
+
+③ STM32 寫到 `0x00000000` 會 HardFault，因為搶佔了它的實體位址；Linux 沒事是因為透過虛擬記憶體發現那個實體位址有人在用，就不載入？ ⚠️ 兩邊的原因都要修正
+
+- STM32：MCU 沒有「搶佔」或「擁有」的概念，任何程式都能存取任何位址。會不會出錯只看硬體能不能那樣存取：**讀**位址 0 會默默成功（那是 flash 的別名，讀到的是初始 SP）；**寫** flash 才會產生 BusFault／HardFault（待 M1 實機驗證）。最危險的是寫到另一個合法的 SRAM 位址：完全不會出錯，資料被默默蓋掉。
+- Linux：kernel 不是在存取時「檢查那個實體位址有沒有人在用」。每個行程有自己的 page table，位址 0 附近刻意不建立對應（`vm.mmap_min_addr` = 65536），所以一定 page fault，只有那個行程收到 SIGSEGV。A 的表裡根本沒有指向 B 的記憶體的項目，所以 A 怎麼寫都碰不到 B。→ [MMU](../../common/mmu.md)「寫到位址 0 會怎樣」
+

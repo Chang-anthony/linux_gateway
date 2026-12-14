@@ -38,6 +38,9 @@ notes/
 | 2026-12-12 | rootfs 是不是像 MCU 的 app 分割區，有固定的 physical address？ | [MCU 用位址，Linux 用名字](common/mcu-vs-linux-boot-addressing.md) | ⚠️ 規劃層次對，定址方式不對 |
 | 2026-12-12 | Linux 是一棵大樹嗎？physical 那邊我們看不到也改不到嗎？ | [三層位址](common/virtual-vs-physical-address.md)、[rootfs](common/rootfs.md) | ⚠️ 大多看得到，要權限 |
 | 2026-12-12 | MMU 是什麼？ | [MMU](common/mmu.md) | 有待驗證項目 |
+| 2026-12-14 | VmSize 大、VmRSS 小，是因為用到才載入嗎？ | [MMU](common/mmu.md) mmap 實驗 | ✅ |
+| 2026-12-14 | Buildroot 為什麼把 Pi 5 kernel 改成 4K page？（查 commit） | [MMU](common/mmu.md)「驗證」 | commit 沒寫原因，仍待驗證 |
+| 2026-12-14 | STM32 寫位址 0 為什麼 HardFault？Linux 為什麼不會影響別的程式？ | [MMU](common/mmu.md)「寫到位址 0 會怎樣」 | ⚠️ 兩邊的原因都已修正 |
 | 2026-12-12 | **Claude 更正**：Buildroot 的 Pi 5 kernel 是 4K page，不是 16K | [MMU](common/mmu.md)「Page 大小」 | 已更正 `docs/m0-buildroot.md` |
 
 ## 共同觀念（[common/](common/)）

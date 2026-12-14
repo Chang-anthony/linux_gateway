@@ -69,6 +69,41 @@ flowchart LR
 3. **需要時才載入（demand paging）**：執行一個程式時，kernel 只先建好 page table，並不會把整個檔案讀進 RAM。程式碰到哪一頁，才由 page fault 觸發讀取。所以一個程式的「虛擬大小」常常遠大於「實際佔用的 RAM」。
 4. **權限**：程式碼頁設成「可執行、不可寫」，資料頁設成「可寫、不可執行」，可以擋住很多攻擊手法。kernel 的記憶體設成 user 模式不可存取。
 
+### 寫到位址 0 會怎樣：STM32 vs Linux
+
+```mermaid
+flowchart TB
+    subgraph STM["STM32F4：位址直接上匯流排"]
+        direction LR
+        S1["*(uint32_t*)0"] --> S2["0x00000000<br/>= flash 的別名（BOOT0=0 時）"]
+        S2 -->|"讀"| S3["讀到向量表第一個字<br/>（初始 SP）<br/>❗ 不會出錯，默默拿到錯的值"]
+        S2 -->|"寫"| S4["flash 不能直接寫<br/>匯流排回報錯誤 → BusFault／HardFault<br/>（待驗證）"]
+        S5["寫到合法的 SRAM 位址<br/>（例如別的變數）"] --> S6["❗ 完全不會出錯<br/>資料被默默蓋掉"]
+    end
+    subgraph LNX["Linux：位址先經過 MMU"]
+        direction LR
+        L1["*(int*)0"] --> L2["MMU 查這個行程的 page table"]
+        L2 --> L3["位址 0 附近根本沒有對應<br/>（kernel 刻意保留不對應）"]
+        L3 --> L4["page fault → kernel 判定非法<br/>→ 只對這個行程送 SIGSEGV"]
+    end
+```
+
+STM32 上**最危險的不是 HardFault，而是不會出錯的情況**；Linux 上，一個行程不管怎麼寫錯，都碰不到別人的記憶體。
+
+**STM32 這一側：**
+
+- **沒有「搶佔」或「擁有」的概念。** MCU 上任何程式碼都可以存取任何位址，硬體不知道某個位址「屬於誰」。會不會出錯，只取決於那個位址**硬體上能不能用那種方式存取**。
+- **讀位址 0 不會出錯。** STM32F4 在 BOOT0=0 時，`0x00000000` 是 flash（`0x08000000`）的別名，讀出來是向量表的第一個字（初始 SP）。null pointer 的讀取在 Cortex-M 上會默默成功，這也是 MCU 除錯的經典陷阱。
+- **寫位址 0 通常會 fault。** flash 不能用一般的 store 指令寫入，匯流排會回報錯誤，產生 BusFault；BusFault 沒有啟用時會升級成 HardFault。（**待驗證**：M1 在實機上寫一次，看 `SCB->CFSR` 的哪個位元被設起來。）
+- **寫錯成另一個合法 SRAM 位址才是最糟的情況**：完全不會 fault，別的變數或 stack 被默默蓋掉，症狀可能在很久以後才在別的地方出現。
+- 可以用 MPU 把位址 0 附近設成不可存取，提早抓到 null pointer。Zephyr 等 RTOS 就有這個選項。
+
+**Linux 這一側：**
+
+- 每個行程的 page table 裡，**位址 0 附近刻意不建立對應**，大小由 `vm.mmap_min_addr` 決定（主機上是 `65536`，也就是前 64 KB）。
+- 所以 `*(int*)0` 一定會產生 page fault，kernel 查不到合法的理由，就對**這個行程**送出 `SIGSEGV`。
+- 其他行程不受影響，**不是因為 kernel 檢查到「那個實體位址有人在用」**，而是因為每個行程只有自己的 page table：A 的表裡根本沒有指向 B 實體記憶體的項目，A 寫任何虛擬位址都翻譯不到 B 那裡去。隔離是由「表的內容」保證的，不是每次存取時再去檢查。
+
 ### Page 大小：Pi 5 上的實際例子
 
 page 的大小由 kernel 編譯時決定。你的 Ubuntu 主機是 4 KB。Pi 5 比較特別：
@@ -87,6 +122,39 @@ page 的大小由 kernel 編譯時決定。你的 Ubuntu 主機是 4 KB。Pi 5 �
 | `grep -m1 'address sizes' /proc/cpuinfo` | CPU 支援多少位元的實體、虛擬位址 | 看 MMU 能定址的範圍；`-m1` 只顯示第一筆，因為每個核心都會列一次 |
 | `grep -E 'VmSize\|VmRSS' /proc/self/status` | `VmSize` 是虛擬記憶體總大小，`VmRSS` 是實際在 RAM 裡的大小 | 親眼看到 demand paging：虛擬大小遠大於實際佔用 |
 | `python3 -c "import ctypes; ctypes.string_at(0)"` | 讓 Python 讀取位址 0 | 刻意觸發非法的 page fault，看到 `Segmentation fault`；只會讓這個 Python 結束，不影響系統 |
+
+**mmap 實驗：親眼看 demand paging**
+
+```bash
+python3 -I - <<'PY'
+import mmap
+def vm():
+    return {l.split(':')[0]: l.split(':')[1].strip()
+            for l in open('/proc/self/status') if l.startswith(('VmSize', 'VmRSS'))}
+print("開始      ", vm())
+m = mmap.mmap(-1, 500 << 20)          # 向 kernel 要 500 MB 的匿名記憶體
+print("映射 500MB", vm())
+for i in range(0, 500 << 20, 4096):   # 每一頁（4096 bytes）寫一個 byte
+    m[i] = 1
+print("全部碰過  ", vm())
+PY
+```
+
+| 部分 | 意思 |
+|---|---|
+| `python3 -I -` | 從標準輸入讀程式；`-I` 是隔離模式，不載入目前目錄的模組 |
+| `<<'PY' … PY` | heredoc：把兩個 `PY` 之間的文字當成輸入；加引號表示 shell 不展開裡面的 `$` |
+| `mmap.mmap(-1, 500 << 20)` | `-1` 表示不對應任何檔案（匿名記憶體）；`500 << 20` 是 500 × 2²⁰ = 500 MB |
+| `range(0, 500 << 20, 4096)` | 每次跳一個 page，每頁只碰一個 byte |
+
+**為什麼要跑：** 預測三行的差別再執行。`mmap` 只是請 kernel 在 page table 預留一段虛擬位址，**還沒有分配任何實體 RAM**；直到每一頁第一次被寫入，觸發 page fault，kernel 才真的分配 RAM。
+
+```text
+# 2026-12-14 在主機上的實際輸出
+開始       {'VmSize': '20496 kB', 'VmRSS': '9616 kB'}
+映射 500MB {'VmSize': '532496 kB', 'VmRSS': '9680 kB'}    ← 虛擬多了 500 MB，RAM 幾乎沒變
+全部碰過   {'VmSize': '532496 kB', 'VmRSS': '521680 kB'}  ← 每一頁都碰過，RAM 才真的被佔用
+```
 
 ```text
 # 2026-12-12 在主機上的實際輸出
@@ -108,9 +176,12 @@ $ echo $?
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
 |---|---|---|
 | Buildroot 的 Pi 5 kernel 用 4 KB page | L2 建完後 `grep PAGES output-upstream/build/linux-*/.config`，應該只有 `CONFIG_ARM64_4K_PAGES=y`；L3 在 Pi 5 上 `getconf PAGESIZE` 應為 `4096` | 待 L2、L3 |
-| Buildroot 改回 4 KB 是為了相容性 | `git -C buildroot log --format='%h %s%n%b' -- board/raspberrypi/linux-4k-page-size.fragment`：看加入這個檔案的 commit message 怎麼說 | 待驗證 |
+| Buildroot 改回 4 KB 是為了相容性 | ① `git -C buildroot log --follow --format='%h %an %ad%n%s%n%b' -- board/raspberrypi/linux-4k-page-size.fragment`；② 若 commit message 沒寫，就到 Buildroot mailing list 找這個 patch 的討論（patch 標題：`configs: add raspberrypi 5 defconfig`，2024-02） | ① 已查（Anthony，2026-12-14）：只有 `d9a0954` 一個 commit，訊息只寫「add raspberrypi 5 defconfig」，**沒有說明原因**；`board/raspberrypi/readme.txt` 也沒提到。仍**待驗證**，下一步查 mailing list |
 | Raspberry Pi 官方的 Pi 5 kernel 預設 16 KB page | L2 建完後 `grep PAGES output-upstream/build/linux-*/arch/arm64/configs/bcm2712_defconfig` | 待 L2 |
-| 程式的虛擬大小遠大於實際佔用 | 上面的 `VmSize`／`VmRSS` | ✅ 2026-12-12 |
+| 程式的虛擬大小遠大於實際佔用 | 上面的 `VmSize`／`VmRSS` | ✅ 2026-12-12（Claude）；✅ 2026-12-14（Anthony：VmSize 9288 kB、VmRSS 2436 kB） |
+| 記憶體要「碰到」才真的佔用 RAM | 下方 mmap 實驗：映射 500 MB 後 VmSize 增加、VmRSS 不變；逐頁寫入後 VmRSS 才增加 | ✅ 2026-12-14（Claude） |
+| Linux 刻意不對應位址 0 附近 | `cat /proc/sys/vm/mmap_min_addr` | ✅ 2026-12-14：`65536` |
+| STM32F4 讀位址 0 不會 fault、寫會 fault | M1 在實機上分別讀、寫一次，看結果與 `SCB->CFSR` | 待 M1 |
 
 ## 相關
 
