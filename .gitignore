@@ -4,3 +4,6 @@
 
 # Reference material downloaded for reading (available upstream)
 /docs/buildroot/
+
+# Serial console logs captured with picocom -g (l3-boot.log, ...)
+/*-boot.log

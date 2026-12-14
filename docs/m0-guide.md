@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | [L0](#l0嵌入式-linux-的全貌) | 嵌入式 Linux 的全貌 | — | 30 分鐘閱讀 | [L0 筆記](../notes/m0/l0-big-picture/README.md) |
 | [L1](#l1host-環境與固定-buildroot-版本) | Host 環境與固定 Buildroot 版本 | 步驟 1–2 | 20 分鐘 | [L1 筆記](../notes/m0/l1-pin-buildroot/README.md) |
-| [L2](#l2先建一次純上游映像) | 先建一次純上游映像 | 步驟 3 | 1 小時（多數在等） || [L2 筆記](../notes/m0/l2-upstream-build/README.md) |
+| [L2](#l2先建一次純上游映像) | 先建一次純上游映像 | 步驟 3 | 1 小時（多數在等） | [L2 筆記](../notes/m0/l2-upstream-build/README.md) |
 | [L3](#l3燒錄與第一次開機) | 燒錄與第一次開機 | 步驟 3、8、9 | 45 分鐘 |  |
 | [L4](#l4br2-external-與自己的-defconfig) | br2-external 與自己的 defconfig | 步驟 4–5 | 1 小時 |  |
 | [L5](#l5board-檔案overlaypost-buildpost-image) | Board 檔案：overlay、post-build、post-image | 步驟 6 | 1.5 小時 |  |
@@ -328,13 +328,17 @@ du -sh output-upstream/*/
 
 ### 觀念
 
-**1. 燒錄是把整個磁碟映像寫進 SD 卡。** `dd` 不認檔案系統，它就是把 `sdcard.img` 的每個位元組依序寫到 `/dev/sdX`。寫錯裝置就會把那顆磁碟（可能是你的系統碟）整個蓋掉，無法還原。所以每次都要：
+**1. 燒錄是把整個磁碟映像寫進 SD 卡。** `dd` 不認檔案系統，它就是把 `sdcard.img` 的每個位元組依序寫到 `/dev/sdX`：MBR、boot 分割區、rootfs 分割區，原封不動。寫錯裝置就會把那顆磁碟整個蓋掉，無法還原。
 
-1. 插卡前 `lsblk` 一次，插卡後再 `lsblk` 一次，多出來的那個才是 SD 卡。
-2. 確認容量和 SD 卡相符、`RM`（removable）欄是 1。
+你的主機有**三顆 NVMe 硬碟**（`nvme0n1`、`nvme1n1`、`nvme2n1`，其中 `nvme2n1` 是系統碟），所以這件事不是理論。每次燒錄都要：
+
+1. 插卡前 `lsblk` 一次，插卡後再 `lsblk` 一次，**多出來的那個**才是 SD 卡。
+2. 確認容量和 SD 卡相符、`RM`（removable）是 1、`TRAN`（傳輸介面）是 `usb`。
 3. 寫的是整顆裝置（`/dev/sdX`），不是分割區（`/dev/sdX1`）。
 
-**2. Debug Probe 與 serial console。** Debug Probe 的 **U 埠**（UART）用 3-pin JST-SH 線接到 Pi 5 兩個 micro-HDMI 之間的 debug UART 接頭；USB 接到主機後出現 `/dev/ttyACM0`。`picocom` 是終端機程式，把你的鍵盤輸入送到 UART、把 UART 收到的字印出來。115200 8N1 = 每秒 115200 bit、8 個資料位元、無同位元、1 個停止位元，兩端必須一致。
+裝置名稱為什麼是 `sdX`、什麼時候會變成 `mmcblk0`，見 [SD 卡裝置名稱](../notes/common/sd-card-device-names.md)。
+
+**2. Debug Probe 與 serial console。** Debug Probe 的 **U 埠**（UART）用附的 3-pin JST-SH 線，接到 Pi 5 兩個 micro-HDMI 之間標著 `UART` 的接頭；Debug Probe 的 USB 接到主機後，主機上出現 `/dev/ttyACM0`。`picocom` 是終端機程式，把你的鍵盤輸入送到 UART、把 UART 收到的字印出來。115200 8N1 = 每秒 115200 bit、8 個資料位元、無同位元、1 個停止位元，兩端必須一致。
 
 **3. 讀開機 log 就是在讀 architecture.md 的圖 2。** 你會依序看到：
 
@@ -349,59 +353,234 @@ du -sh output-upstream/*/
 
 ### 你要打的指令
 
-**前置：** 確認你的帳號能開 `/dev/ttyACM0`：
+這課分四段：**準備主機 → 燒錄 → 開機看 log → 在板子上檢查**。
 
-```bash
-ls -l /dev/ttyACM0         # 群組通常是 dialout
-groups                     # 你在 dialout 群組裡嗎？
+```mermaid
+flowchart TB
+    subgraph host["主機（你的 PC）"]
+        P["① 加入 dialout 群組<br/>（一次就好）"] --> F["② lsblk 插卡前後<br/>找出 SD 卡"]
+        F --> U["③ 卸載自動掛上的分割區"]
+        U --> W["④ dd 寫入<br/>⑤ cmp 驗證<br/>⑥ power-off 退卡"]
+        C["⑦ picocom 開 console<br/>（同時存 log）"]
+    end
+    subgraph pi["Pi 5"]
+        B["⑧ 插卡、接網路線<br/>最後接電源"] --> L["⑨ root 登入、檢查"]
+        L --> O["⑩ poweroff 再拔電"]
+    end
+    W -->|"SD 卡"| B
+    C <-->|"Debug Probe<br/>ttyACM0 ⇄ ttyAMA10"| L
 ```
 
-不在的話要 `sudo usermod -aG dialout $USER` 再重新登入（這是改主機設定，你決定）。
+① 只做一次；②–⑥ 以後每次燒錄都一樣（L6 會再做）；⑦ 要在 ⑧ 接電源**之前**開好。
 
-**燒錄：**
-
-```bash
-lsblk -o NAME,SIZE,RM,TYPE,MODEL,MOUNTPOINTS    # 插卡前
-# 插入 SD 卡
-lsblk -o NAME,SIZE,RM,TYPE,MODEL,MOUNTPOINTS    # 插卡後，找出新出現的 sdX
-# 如果卡上的分割區被自動掛載，先卸載：
-#   udisksctl unmount -b /dev/sdX1  （每個掛載的分割區都要）
-sudo dd if=output-upstream/images/sdcard.img of=/dev/sdX bs=4M conv=fsync status=progress
-sync
-```
-
-**開機：**
-
-1. 先開 console：`picocom -b 115200 /dev/ttyACM0`（離開：`Ctrl-A` 再 `Ctrl-X`）
-2. SD 卡插進 Pi 5，接網路線，**最後**接 27 W 電源（這樣才看得到最早的 log）
-3. 看到 login prompt 後用 `root` 登入，然後：
+#### ① 讓你的帳號能開 `/dev/ttyACM0`（一次就好）
 
 ```bash
-uname -a
-cat /proc/cmdline
-cat /etc/os-release
-ps | head            # PID 1 是誰？
-mount | grep ' / '
-ls /dev/ttyAMA*
+groups
 ```
 
-把整段開機 log 存下來貼給 Claude，一起逐段對照圖 2。
+| 部分 | 意思 |
+|---|---|
+| `groups` | 列出你目前這個登入階段（session）所屬的群組 |
+
+**為什麼要打：** serial 裝置（`/dev/ttyACM0`、`/dev/ttyUSB0`）的擁有者是 `root`、群組是 `dialout`、權限 `crw-rw----`：只有 root 和 dialout 群組的人能讀寫。這條規則來自主機的 udev（`/lib/udev/rules.d/50-udev-default.rules` 第 45 行 `KERNEL=="tty[A-Z]*[0-9]…", GROUP="dialout"`）。
+
+**你的主機現況（2026-12-14 Claude 查過）：** `groups` 輸出是 `anthony adm cdrom sudo dip plugdev users lpadmin lxd kvm`，**沒有 `dialout`**。所以現在開 picocom 會 `Permission denied`。要加入：
+
+```bash
+sudo usermod -aG dialout $USER
+```
+
+| 部分 | 意思 |
+|---|---|
+| `sudo` | 用 root 權限執行（改使用者帳號要 root） |
+| `usermod` | 修改使用者帳號設定 |
+| `-a` | append：**加入**，保留原本的群組。少了 `-a`，`-G` 會把你的補充群組整個換掉，你會失去 `sudo` 群組 |
+| `-G dialout` | 要加入的補充群組 |
+| `$USER` | 你的帳號名稱（shell 自動帶入 `anthony`） |
+
+**注意：** 這是改主機設定，要不要做由你決定。改完**不會立刻生效**：群組是在登入時決定的，要登出再登入（或重開機）。登入後再打一次 `groups`，看到 `dialout` 才算好。只想在這個終端機先用，可以打 `newgrp dialout`，它會開一個帶有新群組的 shell。
+
+**不建議的替代方案：** `sudo picocom …` 也能開，但這樣整個終端機程式都用 root 執行，而且每次都要打 sudo。
+
+#### ② 找出 SD 卡是哪個裝置
+
+```bash
+lsblk -d -e7 -o NAME,SIZE,RM,TRAN,MODEL    # 插卡前
+# 插入讀卡機與 SD 卡，等 2–3 秒
+lsblk -d -e7 -o NAME,SIZE,RM,TRAN,MODEL    # 插卡後
+lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS /dev/sdX   # 把 sdX 換成多出來的那個
+```
+
+| 部分 | 意思 |
+|---|---|
+| `lsblk` | list block devices：列出所有區塊裝置（硬碟、SD 卡、分割區） |
+| `-d` | 只列整顆裝置，不列分割區，畫面比較乾淨 |
+| `-e7` | exclude 主裝置號 7，也就是 `loop` 裝置。你的主機有 15 個 snap 用的 loop，不排除會蓋掉重點 |
+| `-o NAME,SIZE,RM,TRAN,MODEL` | 只顯示這幾欄：名稱、容量、是否可移除、傳輸介面、型號 |
+| 第三行 `FSTYPE,LABEL,MOUNTPOINTS` | 看那張卡上現有的分割區：檔案系統類型、標籤、有沒有被掛載 |
+
+**為什麼要打兩次：** 只看一次，你得靠「看起來像」判斷；前後比對，多出來的那一行就是 SD 卡，不用猜。你現在插卡前的樣子是這三顆，**這三個名字都不能當成燒錄目標**：
+
+```text
+NAME      SIZE RM TRAN MODEL
+nvme2n1 953.9G  0 nvme KINGSTON SKC3000S1024G     ← 系統碟（/ 和 /boot/efi 在這）
+nvme1n1 931.5G  0 nvme WDC WDS100T2B0C-00PXH0
+nvme0n1 931.5G  0 nvme CT1000P510SSD8
+```
+
+插卡後應該多出一行像 `sda  29.7G  1 usb  …`：容量接近卡片標示（32 GB 的卡會顯示約 29.7G，因為 lsblk 用 GiB），`RM` 是 1，`TRAN` 是 `usb`。如果讀卡機是筆電內建的，會是 `mmcblk0`、`TRAN` 空白，後面指令的 `/dev/sdX` 都換成 `/dev/mmcblk0`。
+
+**之後的指令都用變數，避免打錯字：**
+
+```bash
+SD=/dev/sdX            # 換成你確認過的名字，例如 SD=/dev/sda
+lsblk -o NAME,SIZE,RM,TRAN,MODEL $SD    # 再看一次，確定是卡
+```
+
+`SD=…` 設一個 shell 變數，後面寫 `$SD` 時 shell 會換成它的值。只要確認一次，後面的 `dd`、`cmp` 都不必再手打裝置名稱。變數只在這個終端機有效。
+
+#### ③ 卸載被自動掛上的分割區
+
+```bash
+lsblk -o NAME,MOUNTPOINTS $SD
+udisksctl unmount -b ${SD}1     # 有幾個掛載的分割區就做幾次（${SD}2 …）
+```
+
+| 部分 | 意思 |
+|---|---|
+| `udisksctl unmount` | 請桌面的磁碟服務 udisks 卸載。不需要 sudo，因為它是你插的卡 |
+| `-b ${SD}1` | 要卸載的區塊裝置，例如 `/dev/sda1`。`${SD}1` 的大括號把變數名稱和後面的 `1` 隔開 |
+
+**為什麼要打：** Ubuntu 插卡時會自動把卡上的分割區掛到 `/media/anthony/…`。如果 `dd` 寫入時分割區還掛著，桌面系統可能同時寫入舊的檔案系統，和 `dd` 寫的內容互相覆蓋，結果是一張壞掉的卡。`MOUNTPOINTS` 那欄全部空白才往下。
+
+#### ④ 寫入映像
+
+```bash
+sudo dd if=output-upstream/images/sdcard.img of=$SD bs=4M conv=fsync status=progress
+```
+
+| 部分 | 意思 |
+|---|---|
+| `sudo` | `/dev/sdX` 的權限是 `root:disk 0660`，一般使用者不能直接寫整顆磁碟 |
+| `dd` | 逐區塊複製資料的工具，不管內容是什麼 |
+| `if=…sdcard.img` | input file：讀這個檔案 |
+| `of=$SD` | output file：寫到這個裝置。**這是整行唯一危險的地方**，寫錯就蓋掉那顆硬碟 |
+| `bs=4M` | 一次讀寫 4 MiB。預設是 512 bytes，一次太小會非常慢 |
+| `conv=fsync` | 寫完後呼叫 `fsync`，等資料真的寫進卡片才結束。不加的話，`dd` 可能在資料還在記憶體的 page cache 裡就回報完成 |
+| `status=progress` | 寫入過程中顯示進度 |
+
+**為什麼要打：** 這就是燒錄。`sdcard.img` 是 159384064 bytes（152 MiB），剛好 38 個 4 MiB 區塊，所以結尾應該看到 `38+0 records in`、`38+0 records out`。卡片其餘的空間不會被動到，也用不到（L5 之後可以讓 rootfs 自動長大，現在不用）。
+
+#### ⑤ 驗證寫進去的內容
+
+```bash
+sudo blockdev --flushbufs $SD
+sudo cmp -n $(stat -c %s output-upstream/images/sdcard.img) output-upstream/images/sdcard.img $SD && echo 一致
+```
+
+| 部分 | 意思 |
+|---|---|
+| `blockdev --flushbufs` | 清掉 kernel 為這個裝置保留的讀取快取。不清的話，`cmp` 可能讀到記憶體裡剛寫的那份，而不是卡片上的內容 |
+| `stat -c %s …` | 印出檔案大小（bytes）；`%s` 是 size |
+| `$( … )` | 命令替換：先執行括號裡的指令，把輸出放進這個位置 |
+| `cmp -n <大小> A B` | 逐 byte 比對 A 和 B 的前 `<大小>` 個 bytes。卡片比映像大，只比映像那一段 |
+| `&& echo 一致` | `cmp` 的 exit status 是 0（相同）才印。不同會印出第一個不同的位置，exit 1 |
+
+**為什麼要打：** `dd` 結束只代表「寫了」，不代表「卡片上的內容正確」。假卡、壞卡、讀卡機接觸不良都可能寫進錯的資料，這時開機會出現很難懂的錯誤。先在主機上比對，開不了機時就能先排除「卡片沒寫好」。`&&` 的原理見 [Exit status](../notes/common/exit-status.md)。
+
+#### ⑥ 安全退卡
+
+```bash
+udisksctl power-off -b $SD
+```
+
+`power-off` 會先把所有快取寫回、再切斷那個 USB 裝置的電源，之後才能拔。燒錄後 Ubuntu 可能又自動掛上新的 `bootfs`、`rootfs` 分割區，`power-off` 也會處理。
+
+#### ⑦ 開 console（在接 Pi 5 電源之前）
+
+先把 Debug Probe 的 USB 接到主機，確認裝置出現：
+
+```bash
+ls -l /dev/ttyACM0 /dev/serial/by-id/
+```
+
+| 部分 | 意思 |
+|---|---|
+| `/dev/ttyACM0` | Debug Probe 的 UART 通道。ACM 是 USB 的「通訊裝置類別」，Linux 用通用驅動 `cdc_acm`，不必裝驅動 |
+| `/dev/serial/by-id/` | udev 依「廠商＋型號＋序號」建立的固定名稱。插好幾個 USB serial 裝置時，`ttyACM0`、`ttyACM1` 的順序可能變，這個名字不會 |
+
+```bash
+picocom -b 115200 -g l3-boot.log /dev/ttyACM0
+```
+
+| 部分 | 意思 |
+|---|---|
+| `picocom` | serial 終端機程式 |
+| `-b 115200` | baud rate，必須和 `cmdline.txt` 的 `console=ttyAMA10,115200` 一致。8N1、不使用流量控制是 picocom 的預設，不必另外寫 |
+| `-g l3-boot.log` | 把收到的所有內容同時存進這個檔案，事後可以整份貼給 Claude |
+| `/dev/ttyACM0` | 要打開的 serial 裝置 |
+
+離開 picocom：按 `Ctrl-A`，再按 `Ctrl-X`。
+
+**為什麼要在接電源之前開：** bootloader 的 log 在通電後一兩秒內就印完了，serial 不會幫你暫存。晚開就看不到最前面那段，而那段正是判斷「卡在 bootloader 還是 kernel」的依據。
+
+**`l3-boot.log` 不要 commit：** 它放在 repo 根目錄只是暫時的，看完可以刪；需要保留的段落，整理後貼進 L3 課程筆記。
+
+#### ⑧ 開機
+
+1. SD 卡插進 Pi 5 的卡槽（金屬接點朝上，朝板子方向）。
+2. 接網路線（這次不一定用得到，但上游設定會跑 DHCP，可以順便看）。
+3. **最後**接 27 W 電源。
+
+接上電源後 picocom 應該開始出現文字。先不要打字，讓它跑到 `buildroot login:`。
+
+#### ⑨ 在 Pi 5 上檢查
+
+用 `root` 登入（上游映像沒有密碼）。下面的指令都在 **Pi 5 上**執行：
+
+| 指令 | 意思 | 為什麼要打 |
+|---|---|---|
+| `uname -a` | 印出 kernel 名稱、版本、架構 | 確認跑的是我們建的 kernel，架構是 `aarch64` |
+| `cat /proc/cmdline` | kernel 實際收到的 command line | 和 SD 卡上的 `cmdline.txt` 比較（自我檢查 4） |
+| `cat /proc/consoles` | kernel 目前把 console 輸出送到哪些裝置 | 驗證「最後一個 `console=` 是 `/dev/console`」（見 [tty 與 console](../notes/common/tty-and-console.md)） |
+| `cat /etc/os-release` | 這個系統是什麼發行版、版本 | 確認是 Buildroot 2026.02.3 |
+| `ps \| head` | 列出前幾個程序；這是 BusyBox 的 ps | 看 PID 1 是誰：應該是 `init`（BusyBox） |
+| `mount \| grep -E ' / \|devtmpfs'` | 列出掛載點，只留根目錄和 devtmpfs 那兩行 | 看 `/` 是 `rw` 還是 `ro`（inittab 第 2 行的效果）、`/dev` 是不是 devtmpfs |
+| `ls -l /dev/fd /dev/stdin` | 看這兩個 symlink 是否存在 | 是 inittab 第 7–8 行建立的（見 [Init 系統](../notes/common/init-system.md)） |
+| `ls /dev/ttyAMA*` | 列出 PL011 UART 裝置 | 應該看到 `ttyAMA10`（console）；`ttyAMA0`（GPIO14/15，M1 給 STM32）在這個映像裡不一定出現 |
+| `exit` | 登出 | 會再出現新的 `login:`，這是 inittab 的 `respawn` 效果 |
+
+#### ⑩ 關機
+
+```bash
+poweroff
+```
+
+在 Pi 5 上執行。等 picocom 出現 `reboot: Power down`，綠燈停止閃爍後再拔電源。
+
+**為什麼不能直接拔電：** rootfs 掛成可寫（`rw`），kernel 會把寫入先放在記憶體裡。直接拔電可能讓 ext4 留下沒寫完的資料，下次開機要檢查修復。`poweroff` 會走 inittab 的 `shutdown` 那三行：停止服務、`umount -a -r` 把檔案系統改成唯讀，然後才斷電。
 
 ### 預期結果
 
-- 看到完整的開機 log 與 login prompt，`root` 無密碼登入。
-- `uname -a` 顯示 `aarch64`。
+- `dd` 印出 `38+0 records out`；`cmp` 印出 `一致`。
+- picocom 看到完整的開機 log 與 `buildroot login:`，`root` 不用密碼就能登入。
+- `uname -a` 顯示 `aarch64`，`ps` 顯示 PID 1 是 `init`。
+- `l3-boot.log` 存有從 bootloader 開始的完整 log。
 
 ### 常見坑
 
 | 現象 | 可能原因 |
 |---|---|
+| `picocom: cannot open /dev/ttyACM0: Permission denied` | 不在 `dialout` 群組，或加了但還沒重新登入（`groups` 看不到 dialout） |
+| `No such file or directory` 開不了 ttyACM0 | Debug Probe 的 USB 沒接好；用 `sudo dmesg \| tail` 看插上時 kernel 認到什麼 |
 | picocom 完全沒字 | 接在 Debug Probe 的 D 埠而不是 U 埠；Pi 端接頭沒插緊；`console=` 不是 ttyAMA10 |
 | 只有亂碼 | 鮑率不是 115200 |
 | 有 bootloader log，kernel 後就沒字 | `cmdline.txt` 的 console 設到別的地方（例如只有 HDMI 的 `tty1`）；接 HDMI 看看 |
-| 紅燈亮、綠燈不閃，沒有任何 log | SD 卡沒寫好或沒插好；EEPROM bootloader 太舊（見 m0-buildroot.md 風險表） |
+| 紅燈亮、綠燈不閃，沒有任何 log | SD 卡沒寫好或沒插好（先看 ⑤ 的 cmp 結果）；EEPROM bootloader 太舊（見 m0-buildroot.md 風險表） |
 | 開機到一半重開 | 電源不足，換官方 27 W 電源 |
-| `Permission denied` 開不了 ttyACM0 | 不在 `dialout` 群組 |
+| `dd: failed to open '/dev/sdX': No medium found` | 讀卡機在，但卡沒插好 |
+| `cmp` 回報 `differ` | 卡片或讀卡機有問題，換一張卡重燒 |
 
 ### 自我檢查
 
