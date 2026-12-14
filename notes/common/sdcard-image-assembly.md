@@ -117,10 +117,11 @@ Pi 5 的 EEPROM bootloader 只認得 FAT 檔案系統，所以 firmware 要讀�
 
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
 |---|---|---|
-| `config.txt` 來自 `config_5.txt` | `diff buildroot/board/raspberrypi/config_5.txt output-upstream/images/rpi-firmware/config.txt`，沒有輸出就是完全相同 | 待 Anthony |
+| `config.txt` 來自 `config_5.txt` | `diff buildroot/board/raspberrypi/config_5.txt output-upstream/images/rpi-firmware/config.txt`，沒有輸出就是完全相同 | ✅ 2026-12-14（Anthony）：相同；`cmdline.txt` 也相同（Claude） |
 | genimage.cfg 是由範本產生的 | 比對 `buildroot/board/raspberrypi/genimage.cfg.in` 與 `output-upstream/images/genimage.cfg` 的差別 | ✅ 2026-12-14（Claude） |
 | 分割表和配方一致 | `fdisk -l output-upstream/images/sdcard.img` | ✅ 2026-12-14（Claude） |
-| boot.vfat 裡真的有這些檔案 | `mdir -i output-upstream/images/boot.vfat ::`（mtools 已由 Buildroot 建在 `output-upstream/host/bin/`，可加上該路徑執行） | 待 Anthony |
+| boot.vfat 裡真的有這些檔案 | `output-upstream/host/bin/mdir -i output-upstream/images/boot.vfat ::` | 待 Anthony |
+| boot.vfat 裡的 config.txt 和來源相同 | `diff <(output-upstream/host/bin/mtype -i output-upstream/images/boot.vfat ::config.txt) output-upstream/images/rpi-firmware/config.txt` | ✅ 2026-12-14（Claude）：相同 |
 | EEPROM bootloader 只認 FAT | Raspberry Pi 官方 bootloader 文件 | 待驗證 |
 
 ## 相關
@@ -135,6 +136,7 @@ Pi 5 的 EEPROM bootloader 只認得 FAT 檔案系統，所以 firmware 要讀�
 - [Pi 5 的開機鏈](pi5-boot-chain.md)：boot 分割區裡的檔案在開機時誰讀
 - [MCU 用位址，Linux 用名字](mcu-vs-linux-boot-addressing.md)：分割表才是記錄分割區起點的地方
 - [Buildroot 的 output 目錄](buildroot-output-dirs.md)
+- [Exit status](exit-status.md)：`post-image.sh` 的 `set -e`、`exit $?`
 - [fakeroot](fakeroot.md)：`rootfs.ext4` 是怎麼從 `target/` 打包出來的
 
 **文件**

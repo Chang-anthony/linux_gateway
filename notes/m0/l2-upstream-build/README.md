@@ -57,6 +57,7 @@ flowchart LR
 | [tty 與 console](../../common/tty-and-console.md) | `ttyAMA10` 的名字拆解；console 與 getty 的差別 |
 | [BusyBox](../../common/busybox.md) | 一個執行檔用 symlink 扮演幾百個指令（課後提問） |
 | [fakeroot](../../common/fakeroot.md) | 打包時讓映像裡的擁有者變成 root（驗證 ②） |
+| [Exit status](../../common/exit-status.md) | `&&`、`set -e` 靠程式回傳的數字決定（驗證 ③） |
 
 也用到：[交叉編譯](../../common/cross-compilation.md)（`aarch64-linux-gcc`、`file busybox`）、[MMU](../../common/mmu.md)（kernel 確認為 4K page）。
 
@@ -114,6 +115,14 @@ flowchart LR
   - 打包機制**已經啟用了**（上游 defconfig 的 `BR2_TARGET_ROOTFS_EXT2=y`），每次建置都會自動執行。修正擁有者是在「`target/` → `rootfs.ext4`」這一步，在 **fakeroot** 裡用 `chown -R 0:0`、`makedevs` 處理，再用 `mkfs.ext4` 寫成映像；燒錄時不會再修正任何東西。
   - 完整的三步是：`target/` →（fakeroot + mkfs.ext4）→ `rootfs.ext4` →（genimage）→ `sdcard.img` →（dd，L3）→ SD 卡。
   - 證據：`/etc/passwd` 在 `target/` 是 UID 1000，在 `rootfs.ext4` 裡是 `User: 0`。→ [fakeroot](../../common/fakeroot.md)
+
+**驗證 ③：`diff config_5.txt images/rpi-firmware/config.txt && echo 相同`** ✅ 結論對，補一個區別
+
+- 我的回答：diff 有差異才印內容，`&& echo 相同` 只在 diff 沒找到差異時才執行；所以照著 defconfig 產生出來的是相同的。
+- 補充：
+  - 判斷依據其實是 diff 的 **exit status**：0 相同、1 不同、2 出錯，`&&` 只看這個數字。→ [Exit status](../../common/exit-status.md)
+  - 「照著 defconfig」要分兩種：`config.txt`、`cmdline.txt` 是 rpi-firmware 用 `install -m 0644` **原封不動複製**的，所以相同；`genimage.cfg` 則是 `post-image.sh` 由範本**產生**的，和 `genimage.cfg.in` 不同（diff 回傳 1）。
+  - 再往下一層也相同：`boot.vfat` 裡的 `config.txt` 和來源一模一樣（用 mtools 的 `mtype` 取出比對）。
 
 ## 旁支
 
