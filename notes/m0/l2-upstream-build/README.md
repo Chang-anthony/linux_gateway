@@ -55,6 +55,7 @@ flowchart LR
 | [Buildroot 的 output 目錄](../../common/buildroot-output-dirs.md) | host 在主機跑、target 上板子、kernel 在 images |
 | [`sdcard.img` 怎麼組出來](../../common/sdcard-image-assembly.md) | rpi-firmware 選項 → post-image.sh → genimage |
 | [tty 與 console](../../common/tty-and-console.md) | `ttyAMA10` 的名字拆解；console 與 getty 的差別 |
+| [BusyBox](../../common/busybox.md) | 一個執行檔用 symlink 扮演幾百個指令（課後提問） |
 
 也用到：[交叉編譯](../../common/cross-compilation.md)（`aarch64-linux-gcc`、`file busybox`）、[MMU](../../common/mmu.md)（kernel 確認為 4K page）。
 
@@ -98,6 +99,11 @@ flowchart LR
 **tty 代表什麼？**
 
 - teletypewriter（電傳打字機），Linux 用它來稱呼任何終端裝置。`ttyAMA10` = tty + AMA（ARM PL011 UART 驅動）+ 10（第 10 號 UART，Pi 5 的 debug 接頭）；`tty1` 是 HDMI 的虛擬終端機。→ [tty 與 console](../../common/tty-and-console.md)
+
+**驗證 ①：`grep -n -A2 'prompt "Init system"' buildroot/system/Config.in` 顯示 `default BR2_INIT_BUSYBOX`。BusyBox init 是什麼 init system？**
+
+- 先要知道 **BusyBox** 是什麼：一個約 800 KB 的執行檔，透過 269 個 symlink 扮演 `ls`、`sh`、`mount`、`getty`、`init` 等指令，執行時看 `argv[0]`（被叫的名字）決定扮演誰。→ [BusyBox](../../common/busybox.md)
+- **BusyBox init** 就是其中的 init applet：一個精簡的 SysV 風格 init。它照著 `/etc/inittab` 先執行 sysinit 項目，再由 `/etc/init.d/rcS` 依檔名數字順序啟動 `S01…S50…` 腳本，最後用 `respawn` 開 getty；關機時 `rcK` 反向停止。→ [Init 系統](../../common/init-system.md)「BusyBox init 怎麼運作」
 
 ## 旁支
 

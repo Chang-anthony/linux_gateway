@@ -48,6 +48,54 @@ rcK  rcS  S01seedrng  S01syslogd  S02klogd  S02sysctl  S11modules  S40network  S
 
 **「defconfig 沒寫 = 用預設值」是讀 Buildroot 設定的重要技巧**：defconfig 只記錄和預設不同的地方，所以要知道完整的設定，一定要看 `.config`。
 
+### BusyBox init 怎麼運作
+
+BusyBox init 是 [BusyBox](busybox.md) 這個多合一執行檔裡的 **init applet**：一個仿照傳統 SysV init 的精簡版 init。它只做一件事：照著 `/etc/inittab` 執行。
+
+```mermaid
+sequenceDiagram
+    participant K as kernel
+    participant I as init（BusyBox）
+    participant RC as /etc/init.d/rcS
+    participant S as S01… S50… 腳本
+    participant G as getty
+    K->>I: 執行 /sbin/init（PID 1）
+    I->>I: 讀 /etc/inittab
+    Note over I: sysinit 項目依序執行：<br/>mount /proc、remount / 為可寫、<br/>mount -a、設定 hostname…
+    I->>RC: sysinit：/etc/init.d/rcS
+    RC->>S: 依檔名數字順序執行 Sxx start
+    Note over S: S01syslogd、S02klogd、<br/>S40network、S50crond…
+    RC-->>I: 全部跑完
+    I->>G: respawn：console、tty1 各一個 getty
+    Note over G: 顯示 login:<br/>getty 結束就被 init 重新啟動
+    Note over I: 關機時：shutdown 項目 → rcK<br/>（反向順序執行 Sxx stop）
+```
+
+init 先依序做完 sysinit 的工作，再透過 `rcS` 按檔名順序啟動服務，最後開 getty 等人登入；關機時反向進行。
+
+**`/etc/inittab` 的格式：** 每一行是 `<id>:<runlevels>:<action>:<process>`。
+
+| 欄位 | 意思 | 上游的例子 |
+|---|---|---|
+| `id` | 要在哪個 tty 上執行；空白表示 `/dev/console` | `console`、`tty1`、空白 |
+| `runlevels` | BusyBox **完全忽略**（傳統 SysV init 才有 runlevel） | 空白 |
+| `action` | 什麼時候、怎麼執行 | 見下表 |
+| `process` | 要執行的程式 | `/sbin/getty -L console 0 vt100` |
+
+| action | 意思 |
+|---|---|
+| `sysinit` | 開機時最先執行，依序跑完才繼續 |
+| `wait` | 執行並等它結束 |
+| `once` | 執行一次，不等它 |
+| `respawn` | 執行，**結束了就重新啟動**（getty 用這個：登出後會再出現 `login:`） |
+| `askfirst` | 像 respawn，但先顯示「Please press Enter to activate this console」 |
+| `shutdown` | 關機或重開機前執行 |
+| `ctrlaltdel` | 按下 Ctrl-Alt-Del 時執行 |
+
+**`rcS` 和 `rcK`：** `rcS` 用 `for i in /etc/init.d/S??*` 依檔名順序執行每個腳本並傳入 `start`，所以 `S01` 比 `S40` 先啟動；`rcK` 用 `ls -r` 反過來，傳入 `stop`。**檔名的數字就是啟動順序**，這是 SysV 風格 init 管理相依性的唯一方式：想讓網路先起來，就把它取成比較小的數字。
+
+這也點出了 systemd 要解決的問題：數字順序只能「一個接一個」，無法表達「A 需要 B，但 C 和 D 可以同時啟動」；服務掛掉時，除了 inittab 裡少數 `respawn` 的項目，也沒有人會重新啟動它。
+
 ### BusyBox init 與 systemd 的取捨
 
 | | BusyBox init（上游） | systemd（我們） |
@@ -66,7 +114,8 @@ M3 的完成標準是「daemon 被 kill 後自動重啟」，M4 的 OTA 工具�
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
 |---|---|---|
 | 上游用 BusyBox init | 上面的三個證據 | ✅ 2026-12-14（Claude） |
-| BusyBox init 是 Buildroot 的預設值 | 在 `buildroot/system/Config.in` 找 `choice` 的 `prompt "Init system"` 區塊，看 `default` 是哪一個 | 待 Anthony |
+| BusyBox init 是 Buildroot 的預設值 | 在 `buildroot/system/Config.in` 找 `choice` 的 `prompt "Init system"` 區塊，看 `default` 是哪一個 | ✅ 2026-12-14（Anthony）：第 88 行 `default BR2_INIT_BUSYBOX` |
+| rcS 依檔名順序 start、rcK 反向 stop | `cat output-upstream/target/etc/init.d/rcS`、`rcK` | ✅ 2026-12-14（Claude） |
 | 開機後 PID 1 是 init | L3 在 Pi 5 上執行 `ps \| head -3`，PID 1 的指令是什麼 | 待 L3 |
 | 改成 systemd 後 `/sbin/init` 指向 systemd | L4 建完後 `ls -l output/target/sbin/init` | 待 L4 |
 
@@ -79,6 +128,7 @@ M3 的完成標準是「daemon 被 kill 後自動重啟」，M4 的 OTA 工具�
 
 **相關觀念**
 
+- [BusyBox](busybox.md)：BusyBox init 是 BusyBox 裡的一個 applet
 - [rootfs](rootfs.md)：init 在 rootfs 裡，kernel 掛上 rootfs 後執行它
 - [tty 與 console](tty-and-console.md)：getty 由 init 啟動
 - [嵌入式 Linux 的四大件](embedded-linux-components.md)
