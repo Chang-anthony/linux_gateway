@@ -124,6 +124,16 @@ flowchart LR
   - 「照著 defconfig」要分兩種：`config.txt`、`cmdline.txt` 是 rpi-firmware 用 `install -m 0644` **原封不動複製**的，所以相同；`genimage.cfg` 則是 `post-image.sh` 由範本**產生**的，和 `genimage.cfg.in` 不同（diff 回傳 1）。
   - 再往下一層也相同：`boot.vfat` 裡的 `config.txt` 和來源一模一樣（用 mtools 的 `mtype` 取出比對）。
 
+**驗證：`debugfs -R 'ls -l /bin'` 映像裡的擁有者是 `0 0` 還是 `1000 1000`？** ✅
+
+- 我的回答：`0 0`；`ls -ln output-upstream/target/bin` 則是 `1000 1000`。
+- 補充：截圖裡還有一個發現：busybox 在 `target/` 是 `-rwxr-xr-x`（0755），在映像裡是 `104755`，也就是 **setuid（4755）**，由 fakeroot 裡的 `makedevs` 依 `BUSYBOX_PERMISSIONS` 設定。→ [fakeroot](../../common/fakeroot.md)「意外發現」
+
+**`mkfs.ext4 … rootfs.ext2 "120M"` 這行是把擁有者改成 root，然後產生 120 MB 的 rootfs.ext2？** ⚠️ 後半對，前半不對
+
+- 後半 ✅：這行產生 120 MB 的 `rootfs.ext2`（`rootfs.ext4` 是指向它的 symlink）。
+- 前半 ❌：改擁有者的是腳本**第一行** `chown -h -R 0:0`。`mkfs.ext4` 不改任何東西，它用 `-d` 讀目錄內容，把讀到的（fakeroot 提供的假擁有者）寫進映像。每個參數的意思和來源選項，見 [fakeroot](../../common/fakeroot.md)「`mkfs.ext4` 那一行逐項拆解」。
+
 ## 旁支
 
 - **Claude 的更正**：筆記和講義原本寫交叉編譯器叫 `aarch64-buildroot-linux-gnu-gcc`。實際查 `output-upstream/host/bin/`，外部 Bootlin toolchain 在 Buildroot 裡叫 **`aarch64-linux-gcc`**（前綴來自 `BR2_TOOLCHAIN_EXTERNAL_PREFIX="$(ARCH)-linux"`），而且是指向 `toolchain-wrapper` 的 symlink；完整 tuple 只出現在 sysroot 的目錄名稱。已更正 [交叉編譯](../../common/cross-compilation.md) 與講義 L0、L2。

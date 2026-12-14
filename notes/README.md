@@ -45,6 +45,8 @@ notes/
 | 2026-12-14 | tty 代表什麼？ | [tty 與 console](common/tty-and-console.md) | ✅ |
 | 2026-12-14 | target/ 不是正常的根目錄，要打包才能用？ | [fakeroot](common/fakeroot.md) | ✅ 方向對，補上三步流程 |
 | 2026-12-14 | `diff … && echo 相同` 印出相同，代表照 defconfig 產生的結果相同？ | [Exit status](common/exit-status.md)、[sdcard.img 組裝](common/sdcard-image-assembly.md) | ✅ 補上「複製」與「產生」的區別 |
+| 2026-12-14 | `mkfs.ext4 … "120M"` 這行是改成 root 再產生映像？ | [fakeroot](common/fakeroot.md)「mkfs.ext4 逐項拆解」 | ⚠️ 擁有者是 chown 那行改的 |
+| 2026-12-14 | （發現）busybox 在映像裡是 setuid 4755 | [fakeroot](common/fakeroot.md)「意外發現」 | ✅；BusyBox 放棄權限的機制待驗證 |
 | 2026-12-14 | BusyBox init 是什麼 init system？ | [BusyBox](common/busybox.md)、[Init 系統](common/init-system.md)「BusyBox init 怎麼運作」 | ✅ |
 | 2026-12-14 | **Claude 更正**：交叉編譯器叫 `aarch64-linux-gcc`，不是 `aarch64-buildroot-linux-gnu-gcc` | [交叉編譯](common/cross-compilation.md)、[output 目錄](common/buildroot-output-dirs.md) | 已更正筆記與講義 |
 | 2026-12-12 | **Claude 更正**：Buildroot 的 Pi 5 kernel 是 4K page，不是 16K | [MMU](common/mmu.md)「Page 大小」 | 已更正 `docs/m0-buildroot.md` |

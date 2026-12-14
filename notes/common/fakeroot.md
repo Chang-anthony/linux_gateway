@@ -68,6 +68,53 @@ find …/ext2/target/tmp/ -mindepth 1 -prune -print0 | xargs -0r rm -rf --
 | `find … /run/ … rm`、`/tmp/` | 清空執行期才用的目錄 |
 | `mkfs.ext4 -d target … "120M"` | 把整個目錄樹做成 120 MB 的 ext4 映像；`-L "rootfs"` 是 label |
 
+**擁有者是哪一行改的？** 是第一行 `chown -h -R 0:0`，不是 `mkfs.ext4` 那一行。`mkfs.ext4` 本身不會改擁有者，它只是**照它讀到的**（fakeroot 給的假資料）寫進映像。分工是：`chown` 和 `makedevs` 負責「讓檔案看起來是對的」，`mkfs.ext4` 負責「把看到的東西寫成映像」。
+
+**`mkfs.ext4` 那一行逐項拆解**（每個值都來自 defconfig 的選項，見 `buildroot/fs/ext2/ext2.mk`）：
+
+| 部分 | 意思 | 來自哪個選項（預設值） |
+|---|---|---|
+| `rm -f …/rootfs.ext2` | 先刪掉舊的映像，確保從零開始 | — |
+| `mkfs.ext4` | 建立 ext4 檔案系統的工具（e2fsprogs 的 `mke2fs`）；這是 Buildroot 建的 host 版本 | — |
+| `-d …/ext2/target` | **用這個目錄的內容填滿**新的檔案系統；沒有 `-d` 就只會產生一個空的檔案系統 | — |
+| `-N 0` | inode 數量（每個檔案佔一個 inode）；0 表示自動計算 | `BR2_TARGET_ROOTFS_EXT2_INODES`（0） |
+| `-m 5` | 保留 5% 的區塊給 root，磁碟被一般程式寫滿時 root 還能登入處理 | `BR2_TARGET_ROOTFS_EXT2_RESBLKS`（5） |
+| `-L "rootfs"` | 檔案系統的 label（名稱），之後可以用 `LABEL=rootfs` 指定它 | `BR2_TARGET_ROOTFS_EXT2_LABEL` |
+| `-I 256` | 每個 inode 256 bytes | `BR2_TARGET_ROOTFS_EXT2_INODE_SIZE`（256） |
+| `-O ^64bit` | `-O` 設定功能，`^` 表示**關閉**；關閉 64bit 功能，因為 2017.02 以前的 U-Boot 讀不了 | `BR2_TARGET_ROOTFS_EXT2_MKFS_OPTIONS`（`-O ^64bit`） |
+| `…/images/rootfs.ext2` | 輸出的映像檔 | — |
+| `"120M"` | 映像大小 120 MB | `BR2_TARGET_ROOTFS_EXT2_SIZE`（上游 defconfig 設成 120M） |
+| `\|\| { ret=$?; echo "*** Maybe you need to increase …"; exit $ret; }` | mkfs 失敗（exit status 非 0）時，提示「可能是空間不夠，請加大 SIZE」，再用同一個 exit status 結束 | 見 [Exit status](exit-status.md) |
+
+最後那段 `||` 是一個很好的例子：`target/` 的內容超過 120 MB 時，mkfs 會失敗，Buildroot 就直接告訴你該調哪個選項。L4 加入 systemd、OpenSSH 之後，可能就會碰到，這也是 m0-buildroot.md 計畫把它加到 256M 的原因。
+
+### 意外發現：busybox 在映像裡是 setuid
+
+用 `debugfs` 看映像，和 `ls -ln` 看 `target/`，busybox 的權限不一樣：
+
+```text
+# target/（ls -ln）
+-rwxr-xr-x 1 1000 1000 817608 … busybox          ← 0755
+
+# rootfs.ext4（debugfs -R 'ls -l /bin'）
+  18  104755 (1)  0  0  817608 … busybox          ← 4755
+```
+
+debugfs 的 mode 是八進位：前兩位是檔案類型（`10` 一般檔案、`12` symlink、`4` 目錄），後四位是權限。`4755` 開頭的 `4` 是 **setuid** 位元：不管誰執行這個程式，它都以**檔案擁有者（root）的身分**執行。
+
+為什麼要這樣？`su`、`passwd`、`ping`、`login` 這些 applet 需要 root 權限（例如 `passwd` 要寫 `/etc/shadow`）。但它們全都是同一個 busybox 執行檔，只能整個設成 setuid。BusyBox 內部會對不需要 root 的 applet 主動放棄權限（`CONFIG_FEATURE_SUID`，**待驗證**）。
+
+這個權限是在 fakeroot 裡由 `makedevs` 設定的：
+
+```mermaid
+flowchart LR
+    A["busybox.mk<br/>BUSYBOX_PERMISSIONS<br/>/bin/busybox f 4755 0 0"] --> B["build/buildroot-fs/<br/>full_devices_table.txt"]
+    B --> C["fakeroot 裡的 makedevs<br/>chmod 4755"]
+    C --> D["rootfs.ext4 裡<br/>busybox = 4755、root 擁有"]
+```
+
+每個 package 都可以用 `<PKG>_PERMISSIONS` 宣告「我的哪些檔案需要特殊權限」，Buildroot 把它們收集成一張表，打包時交給 makedevs 套用。這就是 `target/` 裡看不到、映像裡才有的另一個例子。
+
 這個腳本是在 `fakeroot -- <腳本>` 底下執行的（見 `buildroot/fs/common.mk`）。L5 如果需要在打包前用 root 身分做事（例如設定特殊權限），可以用 `BR2_ROOTFS_POST_FAKEROOT_SCRIPT`，它會被插在 `makedevs` 之後、`mkfs` 之前。
 
 ### 小發現
@@ -81,6 +128,9 @@ find …/ext2/target/tmp/ -mindepth 1 -prune -print0 | xargs -0r rm -rf --
 |---|---|---|
 | target/ 裡的擁有者是你 | `ls -ln output-upstream/target/etc/passwd` | ✅ 2026-12-14（Claude）：UID 1000 |
 | rootfs.ext4 裡的擁有者是 root | `output-upstream/host/sbin/debugfs -R 'stat /etc/passwd' output-upstream/images/rootfs.ext4`，看 `User:` | ✅ 2026-12-14（Claude）：`User: 0` |
+| 映像裡 /bin 全是 root、target/ 裡全是你 | `debugfs -R 'ls -l /bin'` 對照 `ls -ln output-upstream/target/bin` | ✅ 2026-12-14（Anthony）：`0 0` 對 `1000 1000` |
+| busybox 在映像裡是 setuid（4755） | 上面兩個輸出的權限欄；`grep busybox output-upstream/build/buildroot-fs/full_devices_table.txt` | ✅ 2026-12-14（Claude） |
+| BusyBox 對不需要的 applet 放棄 root 權限 | 查 `output-upstream/build/busybox-*/.config` 的 `CONFIG_FEATURE_SUID`，讀 BusyBox 原始碼 `libbb/appletlib.c` | 待驗證 |
 | target/ 裡沒有 kernel | `find output-upstream/target -name 'Image*'` 沒有輸出 | ✅ 2026-12-14（Anthony） |
 | 打包在 fakeroot 裡執行 | `grep -n fakeroot buildroot/fs/common.mk` | ✅ 2026-12-14（Claude） |
 | 開機後 device node 由 devtmpfs 建立 | L3 在 Pi 5 上 `mount \| grep devtmpfs`、`ls /dev/ttyAMA*` | 待 L3 |
