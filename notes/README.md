@@ -59,21 +59,21 @@ notes/
 | 觀念 | 一句話 | 用在 |
 |---|---|---|
 | [嵌入式 Linux 的四大件](common/embedded-linux-components.md) | toolchain、bootloader、kernel、rootfs，除錯先判斷是哪一件 | M0 L0、L3 |
-| [Root filesystem（rootfs）](common/rootfs.md) | 掛在 `/` 的檔案系統，kernel 以外的整個系統 | M0 L0、L2–L5；M4、M5 |
-| [MCU 用位址，Linux 用名字](common/mcu-vs-linux-boot-addressing.md) | MCU 跳到固定位址；Linux 靠分割表、檔案系統、路徑找下一階段 | M0 L0、L2、L5；M1、M4 |
-| [Linux 的三層位址](common/virtual-vs-physical-address.md) | 虛擬記憶體、實體記憶體、儲存區塊：誰管、看得到嗎、改得到嗎 | M0 L0、L2；M2、M3 |
-| [Init 系統](common/init-system.md) | kernel 交棒後的第一個程式（PID 1）；上游 BusyBox init，我們用 systemd | M0 L2、L3、L4；M3 |
+| [Root filesystem（rootfs）](common/rootfs.md) | 掛在 `/` 的檔案系統，kernel 以外的整個系統 | M0 L0、L2–L5；M5 |
+| [MCU 用位址，Linux 用名字](common/mcu-vs-linux-boot-addressing.md) | MCU 跳到固定位址；Linux 靠分割表、檔案系統、路徑找下一階段 | M0 L0、L2、L5；M1、M3、M5 |
+| [Linux 的三層位址](common/virtual-vs-physical-address.md) | 虛擬記憶體、實體記憶體、儲存區塊：誰管、看得到嗎、改得到嗎 | M0 L0、L2；M2 |
+| [Init 系統](common/init-system.md) | kernel 交棒後的第一個程式（PID 1）；上游 BusyBox init，我們用 systemd | M0 L2、L3、L4；M3、M5 |
 | [BusyBox](common/busybox.md) | 一個約 800 KB 的執行檔，用 symlink 和 argv[0] 扮演幾百個指令，包括 init | M0 L2、L3、L4 |
 | [Exit status](common/exit-status.md) | 0 成功、非 0 失敗；`&&`、`\|\|`、`set -e` 都靠它；diff 是 0／1／2 | M0 L2、L3、L5；M3 |
-| [fakeroot](common/fakeroot.md) | 不是 root 也能做出擁有者是 root 的映像；修正發生在打包 rootfs.ext4 時 | M0 L2、L5；M5 |
+| [fakeroot](common/fakeroot.md) | 不是 root 也能做出擁有者是 root 的映像；修正發生在打包 rootfs.ext4 時 | M0 L2、L5 |
 | [Buildroot 的 output 目錄](common/buildroot-output-dirs.md) | host 在主機跑、target 是 rootfs 內容、kernel 在 images | M0 L2、L4、L5；M3 |
-| [`sdcard.img` 怎麼組出來](common/sdcard-image-assembly.md) | rpi-firmware 選項 → post-image.sh → genimage.cfg → genimage | M0 L2、L5；M4 |
+| [`sdcard.img` 怎麼組出來](common/sdcard-image-assembly.md) | rpi-firmware 選項 → post-image.sh → genimage.cfg → genimage | M0 L2、L5；M5 |
 | [tty 與 console](common/tty-and-console.md) | `ttyAMA10` 的名字拆解；console 是 kernel 輸出，getty 是登入程式 | M0 L2、L3、L4、L5；M1、M2 |
-| [MMU](common/mmu.md) | CPU 裡把虛擬位址翻成實體位址、並檢查權限的硬體；MCU 只有 MPU | M0 L0、L3；M2、M3 |
-| [交叉編譯](common/cross-compilation.md) | host 與 target、tuple、sysroot | M0 L0、L2；M1、M3 |
+| [MMU](common/mmu.md) | CPU 裡把虛擬位址翻成實體位址、並檢查權限的硬體；MCU 只有 MPU | M0 L0、L3；M2 |
+| [交叉編譯](common/cross-compilation.md) | host 與 target、tuple、sysroot | M0 L0、L2；M2、M3 |
 | [binfmt_misc 與 qemu-user](common/binfmt-qemu-user.md) | kernel 把 aarch64 程式交給 qemu 模擬；要用 `QEMU_LD_PREFIX` 指到 target/ | M0 L2；M3 |
-| [映像式系統 vs 套件管理](common/image-based-system.md) | Buildroot 和 apt 差在系統內容「何時、何處」決定 | M0 L0、L4；M4 |
-| [Pi 5 的開機鏈](common/pi5-boot-chain.md) | BootROM → EEPROM bootloader → config.txt → kernel → init | M0 L0、L3、L5；M4 |
+| [映像式系統 vs 套件管理](common/image-based-system.md) | Buildroot 和 apt 差在系統內容「何時、何處」決定 | M0 L0、L4；M5 |
+| [Pi 5 的開機鏈](common/pi5-boot-chain.md) | BootROM → EEPROM bootloader → config.txt → kernel → init | M0 L0、L3、L5；M5 |
 | [SD 卡裝置名稱](common/sd-card-device-names.md) | USB 讀卡機是 `/dev/sdX`，Pi 5 上是 `/dev/mmcblk0` | M0 L3、L5、L6 |
 
 ## 怎麼寫

@@ -40,7 +40,7 @@ MCU 是「知道位址就跳」；Linux 是「名字 → 分割表 → 檔案系
 | 進入點 | 向量表第 1 個字（Reset_Handler 的位址） | 檔案路徑 `/sbin/init`，ELF 標頭記錄進入點 |
 | 程式在哪執行 | flash 原地執行（XIP） | 從 SD 卡讀進 RAM，由 MMU 做虛擬位址對應 |
 | 程式要放在哪 | 編譯時就要決定位址 | 不用管：每個程式都有自己的虛擬位址空間，kernel 幫你安排 |
-| 更新韌體 | 寫特定的 flash sector | 換掉分割區內容（M4 整顆替換 rootfs） |
+| 更新韌體 | 寫特定的 flash sector | 換掉分割區內容（M5 整顆替換 rootfs） |
 
 ### 為什麼 Linux 不用固定位址
 
@@ -53,13 +53,13 @@ MCU 是「知道位址就跳」；Linux 是「名字 → 分割表 → 檔案系
 
 ```mermaid
 flowchart LR
-    subgraph STM["STM32 flash 規劃（M1、M4 會用到）"]
+    subgraph STM["STM32 flash 規劃（M1、M3 會用到）"]
         direction TB
         S0["bootloader<br/>0x08000000"] --- S1["app slot A"] --- S2["app slot B"] --- S3["設定資料"]
     end
-    subgraph SD["SD 卡分割區（M0 → M4）"]
+    subgraph SD["SD 卡分割區（M0 → M5）"]
         direction TB
-        D0["MBR 分割表"] --- D1["p1 boot<br/>kernel、config.txt"] --- D2["p2 rootfs A"] --- D3["p3 rootfs B（M4）"] --- D4["p4 data（M4）"]
+        D0["MBR 分割表"] --- D1["p1 boot<br/>kernel、config.txt"] --- D2["p2 rootfs A"] --- D3["p3 rootfs B（M5）"] --- D4["p4 data（M5）"]
     end
     S0 -.->|"像"| D1
     S1 -.->|"像"| D2
@@ -67,7 +67,7 @@ flowchart LR
     S3 -.->|"像"| D4
 ```
 
-把「儲存空間切成幾塊，各放不同用途」這個**規劃層次**拿來類比，是對的，而且到 M4 會更明顯：A/B 兩份 rootfs，就是 MCU 雙 bank、MCUboot slot0／slot1 的 Linux 版本。差別只在於「怎麼找到那一塊」：MCU 靠位址，Linux 靠分割表和名字。
+把「儲存空間切成幾塊，各放不同用途」這個**規劃層次**拿來類比，是對的，而且到 M3、M5 會更明顯：A/B 兩份 rootfs，就是 MCU 雙 bank、MCUboot slot0／slot1 的 Linux 版本。差別只在於「怎麼找到那一塊」：MCU 靠位址，Linux 靠分割表和名字。
 
 另一個成立的地方是 **kernel 本身**：EEPROM bootloader 把 kernel `Image` 從 p1 讀進 RAM 的某個位址，然後跳到它的進入點，這和 MCU bootloader 跳到 app 很像。只是跳過去之後，kernel 就靠名字、不再靠位址了。
 
@@ -88,7 +88,7 @@ M1 寫 STM32 韌體時，再對照 linker script 的 `MEMORY` 區塊，就能看
 **用在哪幾課**
 
 - [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：課後提問
-- 之後：M0 L2 用 `fdisk -l` 看分割表；M0 L5 寫 `cmdline.txt` 的 `root=`；M1 STM32 linker script；M4 A/B 分割區
+- 之後：M0 L2 用 `fdisk -l` 看分割表；M0 L5 寫 `cmdline.txt` 的 `root=`；M1 STM32 linker script；M3 STM32 雙 slot；M5 A/B 分割區
 
 **相關觀念**
 

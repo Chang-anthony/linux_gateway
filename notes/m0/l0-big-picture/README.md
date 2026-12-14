@@ -78,7 +78,7 @@ flowchart LR
 
 **rootfs 是不是像 MCU firmware 的 app 分割區，有固定的 physical address，只是我們把它當成整個系統的起始區？** ⚠️ 規劃層次對，定址方式不對
 
-- 對的部分：SD 卡切成 boot、rootfs 幾塊，和 MCU flash 切成 bootloader、app、data 是同一種規劃；M4 的 A/B rootfs 就像 MCU 的雙 bank。
+- 對的部分：SD 卡切成 boot、rootfs 幾塊，和 MCU flash 切成 bootloader、app、data 是同一種規劃；M5 的 A/B rootfs 就像 MCU 的雙 bank（M3 的 STM32 雙 slot 就是 MCU 版）。
 - 不對的部分：Linux 不靠固定位址。kernel 依名字 `root=/dev/mmcblk0p2` 查 MBR 分割表找到分割區，再透過 ext4 依路徑找到 `/sbin/init`，讀進 RAM 執行。rootfs 不是「起始區」；真正的起點是 `/sbin/init` 這個檔案。分割區起點也只是 SD 卡提供的邏輯位址，不是 physical address。→ [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md)
 
 **MCU 靠 flash 固定位址找 function（看 `.map` 就知道）；Linux 可以想成一個大型樹狀檔案系統，root 指向系統根目錄；physical 那邊 kernel 處理好了，我們改不到、也看不到嗎？** 前兩點 ✅，第三點 ⚠️

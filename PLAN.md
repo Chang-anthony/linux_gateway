@@ -1,17 +1,19 @@
 # linux-gateway 計畫
 
-> 狀態：v0.5（2026-12-12）。Side project，以學習為主。
+> 狀態：v0.6（2026-12-14）。Side project，以學習為主。
+> v0.6 重排：主軸改成 Linux driver 打穩、往機器人／底層 driver 發展；MQTT 與 nRF54L15 移出主線，OTA 拆成兩段，新增 PCIe、Yocto、Camera。
 
 ## 1. 目標
 
-在 Raspberry Pi 5 上打造一個嵌入式 Linux IoT 閘道器，完整走過「MCU 韌體 → 核心驅動 → 使用者空間服務 → 系統映像 → 遠端更新」整條開發鏈：
+在 Raspberry Pi 5 上，完整走過「MCU 韌體 → Linux kernel driver → 系統映像 → 安全更新 → camera」整條開發鏈，把 Linux driver 打穩。
 
-- **STM32F4VET6**（有線節點）：負責感測器／周邊的即時 I/O，透過 UART 連到 Pi 5。
-- **Nordic nRF54L15 DK**（無線節點，後續階段）：用 nRF Connect SDK（Zephyr）開發，透過 BLE 把感測資料送到 Pi 5。
-- **Kernel module**（`linux/kernel-module/`）：Linux 端驅動 STM32 連線，對使用者空間提供字元裝置與 sysfs。
-- **Daemon**（`linux/daemon/`）：整合 STM32（之後加上 BLE 節點）的資料，轉送到上游，並下發指令。
-- **OTA tool**（`linux/ota-tool/`）：Pi 5 整機映像的 A/B 更新與失敗回滾，之後擴充到 MCU 韌體。
-- **Buildroot external tree**（`br2-external/`）：把以上全部打包成可重現建置的系統映像。
+### 系統組成
+
+- **STM32F4VET6**：用 I2C 讀 IMU，當 SPI slave 把資料送給 Pi 5，資料備妥時拉 data-ready GPIO 通知 Pi。UART 保留給指令與韌體更新。
+- **Kernel driver**（`linux/kernel-module/`）：Pi 5 端的 SPI driver，用 data-ready 中斷觸發讀取，以 IIO 子系統把 IMU 資料提供給 user space。
+- **OTA tool**（`linux/ota-tool/`）：從 Linux 經 UART 推送簽章韌體給 STM32，STM32 bootloader 驗章、失敗回滾。Pi 整機 A/B 更新在 Yocto 階段用 RAUC 或 SWUpdate 做。
+- **Buildroot external tree**（`br2-external/`）：第一版系統映像；之後移植到 Yocto（`meta-raspberrypi` + 自己的 layer）。
+- **Camera**：IMX219（Camera Module v2）sensor bring-up，走 MIPI CSI-2、V4L2、media controller。
 
 ### 已確認
 
@@ -22,30 +24,48 @@
 | Init 系統 | systemd |
 | Console | Pi 5 debug UART（`ttyAMA10`）+ Raspberry Pi Debug Probe |
 | 燒錄 | microSD USB 讀卡機（2026-12-12 到手），主機上為 `/dev/sdX` |
-| MCU | STM32F4VET6；Nordic nRF54L15 DK（nRF Connect SDK，延後到 M6） |
+| MCU | STM32F4VET6 |
+| 資料通道（2026-12-14） | IMU ─I2C→ STM32 ─SPI（STM32 當 slave）＋ data-ready IRQ→ Pi 5，Pi 端寫 SPI IIO driver |
+| 指令／更新通道 | UART（Pi 5 GPIO14/15，`ttyAMA0`） |
+| OTA 分工（2026-12-14） | Buildroot 階段做 STM32 簽章 OTA；Yocto 階段做 Pi 整機 A/B |
+| 主線外（2026-12-14） | MQTT／上雲、nRF54L15 BLE 節點：擱置，見第 4 節延伸項目 |
 
 ### 待確認（先用預設值進行）
 
 | 項目 | 預設假設 |
 |---|---|
-| STM32 ↔ Pi 5 匯流排 | UART（Pi 5 GPIO14/15），之後可加 SPI |
-| nRF ↔ Pi 5 連線（M6） | BLE：nRF 當 peripheral，Pi 5 內建藍牙經 BlueZ 當 central |
-| 上游協定 | MQTT（區網內 Mosquitto 起步） |
-| OTA 方案 | A/B 分割區，RAUC 或 SWUpdate 擇一 |
-| Daemon 語言 | C（貼近底層）；Rust 為備選 |
+| IMU 型號 | 待 Anthony 確認手上的型號（只有 I2C 介面） |
+| Pi 5 SPI 腳位 | SPI0：GPIO8（CE0）、GPIO9（MISO）、GPIO10（MOSI）、GPIO11（SCLK） |
+| data-ready GPIO | 待定，選一支不和 SPI0、UART、I2C 衝突的 GPIO（例如 GPIO25） |
+| STM32 重置線 | 選配：Pi 一支 GPIO 接 STM32 NRST，方便 OTA 失敗時復原 |
+| 簽章演算法 | ECDSA P-256 或 Ed25519，用現成函式庫 |
+| OTA 方案（Yocto） | RAUC 或 SWUpdate 擇一 |
+| 開機媒介 | M0～M3 用 microSD；PCIe 階段改 NVMe（需確認 M.2 擴充板為 M-key 與 SSD 相容清單） |
 
 ## 2. 架構概覽
 
 ```
-[感測器] → STM32F4VET6 ──UART──▶ kernel module ──/dev, sysfs──┐
-                                                               ├─▶ gateway daemon ──MQTT──▶ broker / 雲端
-[感測器] → nRF54L15 DK ───BLE─▶ BlueZ (D-Bus) ────────────────┘          ▲
-                                                                          │
-                                               ota-tool ◀── 更新映像 ─────┘
-                     （Pi 5 整個 Linux 系統由 br2-external 建置）
+IMU ──I2C──▶ STM32F4VET6 ──SPI + data-ready IRQ──▶ SPI IIO driver ──/sys/bus/iio, /dev/iio:deviceN──▶ user space
+                   ▲
+                   └──────UART（指令、簽章韌體）────── ota-tool
+
+IMX219 ──MIPI CSI-2──▶ V4L2 / media controller（M6）
+（Pi 5 系統先由 br2-external 建置，M5 移植到 Yocto＋RAUC A/B）
 ```
 
-## 3. 里程碑
+## 3. 時程與里程碑
+
+| 時間 | 里程碑 | 對應階段 |
+|---|---|---|
+| 現在 ～ 1 月中下旬 | M0～M3 | ① Buildroot 原型 |
+| ① 完成後，約 1 週 | M4 | PCIe 小模組 |
+| 1 月底 ～ 2/5（過年前） | M5 | ② 移植到 Yocto |
+| 年後，約 2 月中 ～ 3 月 | M6 | ③ Camera |
+| 約 3 月之後 | M7 | ④ 二選一 |
+
+**目標**：過年前完成 M0～M5，年後做 Camera。每個里程碑完成都更新 README。
+
+**時程風險**：①（M0～M3）大約 5～6 週，STM32 SPI slave 和簽章 bootloader 最容易超時。M3 先做最小版（兩個 slot、現成函式庫驗章、失敗退回舊 slot）。M4 的 QEMU `edu` driver 不需要硬體，可以穿插在等編譯的空檔做。
 
 ### M0：開發環境與建置基礎
 > 詳細步驟、設定與驗證清單見 [docs/m0-buildroot.md](docs/m0-buildroot.md)；教學講義見 [docs/m0-guide.md](docs/m0-guide.md)；架構圖見 [docs/architecture.md](docs/architecture.md)。開發分支：`feat/boot`。
@@ -58,58 +78,71 @@
 - **完成標準**：全新 clone 下 `make` 一條指令建出映像；Pi 5 開機後 UART console 與 SSH（金鑰）可登入，連續重開機 3 次正常。
 
 ### M1：STM32 韌體與通訊協定
-- 定義 STM32 ↔ Pi 5 訊框格式（同步字、長度、類型、payload、CRC），寫進 `docs/protocol.md`。
-- STM32F4VET6 韌體（STM32CubeIDE 或 CMake + HAL/LL）週期送出感測資料，並回應指令（ping、讀版本、設定取樣率）。
-- 先在 PC 上用 Python 腳本驗證協定。
-- **完成標準**：測試腳本穩定收發 1 小時無 CRC 錯誤。
+- STM32 用 I2C 讀 IMU，固定取樣率放進緩衝區。
+- STM32 當 SPI slave（建議用 DMA），資料備妥時拉 data-ready GPIO。
+- 定義 SPI 資料格式（同步字、長度、序號、時間戳、payload、CRC）與 UART 指令格式（ping、讀版本、設定取樣率），寫進 `docs/protocol.md`。
+- 先用 PC 端工具驗證：UART 用 Python 腳本；SPI 可先用 Pi 5 的 `spidev`（user space）讀。
+- **完成標準**：`spidev` 連續讀 10 分鐘無 CRC 錯誤、無掉序號；UART 指令都有正確回應。
 
-### M2：Kernel module
-- out-of-tree 模組，以 serdev driver + Device Tree overlay 綁定 Pi 5 UART。
-- 提供字元裝置（read/write/poll）與 sysfs 屬性（韌體版本、統計數據）。
+### M2：Kernel driver（SPI＋IRQ＋IIO）
+- out-of-tree 模組，以 Device Tree overlay 描述 SPI 裝置與 data-ready 中斷（`compatible` 配對、`probe`/`remove`）。
+- 中斷：`request_threaded_irq` 或 IRQ＋workqueue，在 bottom half 做 SPI 傳輸。
+- 以 IIO 子系統提供資料：channel 定義、`read_raw`、triggered buffer；sysfs 屬性提供韌體版本與統計數據。
+- 練到的觀念：driver model、`devm_*` 資源管理、spinlock／mutex 與不能睡眠的情境、DMA 基本概念、`dmesg`／`ftrace` 除錯。
 - 透過 Buildroot package 整合進映像，開機自動載入。
-- **完成標準**：`cat /dev/<dev>` 可讀出解析後的資料；反覆 insmod/rmmod 無洩漏或 oops。
+- **完成標準**：`iio_readdev` 或 `/sys/bus/iio/devices/` 可讀出正確 IMU 資料；反覆 insmod/rmmod 無洩漏或 oops；拔掉 STM32 不會讓 kernel 掛掉。
 
-### M3：Gateway daemon
-- 使用者空間服務，以 init 系統管理（systemd 或 BusyBox init）。
-- 讀取 STM32 裝置節點資料，統一格式成 JSON 發佈到 MQTT；訂閱指令 topic 並下發給對應節點。
-- 資料來源設計成可擴充的介面，方便 M6 加入 BLE。
-- 設定檔、日誌、斷線重連與離線暫存。
-- **完成標準**：拔網路後恢復資料不遺失；daemon 被 kill 後自動重啟。
+### M3：STM32 Secure OTA
+- STM32 bootloader：兩個韌體 slot，開機時驗章，驗章失敗或新韌體沒回報健康就退回舊 slot。
+- 更新協定（UART）：分段傳輸、每段校驗、重送、完成後切換。
+- `ota-tool`：Linux 端推送簽章韌體、回報狀態；做成 systemd 服務或指令工具。簽章金鑰不進 repo。
+- **完成標準**：傳到一半斷電、簽章錯誤、韌體損毀三種情境都能自動回到可用的韌體。
 
-### M4：OTA 更新
-- A/B rootfs 分割區與開機失敗回滾（Pi 5 的 tryboot 機制或 U-Boot）。
-- `ota-tool`：下載、簽章驗證、寫入非使用中分割區、切換、健康檢查後確認。
-- 選配：由 Pi 5 更新 STM32 韌體（UART bootloader），M6 之後再加 nRF 韌體（MCUboot／DFU）。
-- **完成標準**：更新途中斷電仍可開機；放入壞映像會自動回滾。
+### M4：PCIe 小模組（約 1 週）
+- 開機改到 NVMe：Buildroot 開 NVMe driver、改 kernel 開機參數的 root、改 Pi 5 EEPROM 開機順序。
+- 用 `lspci -vvv`、`dmesg` 觀察 Pi 5 的 PCIe 拓撲（含 RP1）：BAR、MSI、link 速度與寬度。
+- 在 QEMU 上替 `edu` 虛擬 PCI 裝置寫完整 driver：註冊、`probe`、映射 BAR、中斷、DMA。
+- **完成標準**：Pi 5 從 NVMe 開機；`edu` driver 在 QEMU 上能完成一次 DMA 並收到 MSI 中斷。
 
-### M5：強化與文件
-- 安全：唯讀 rootfs、非 root 執行 daemon、MQTT TLS。
-- CI：GitHub Actions 建置韌體、映像與單元測試。
-- 補齊 `README.md` 與 `docs/`：架構圖、建置步驟、展示照片或影片。
-- **完成標準**：照 README 可重現整套建置。
+### M5：移植到 Yocto＋整機 A/B OTA（過年前）
+- `meta-raspberrypi` + 自己的 `meta-linux-gateway` layer。
+- M2 kernel module、M3 `ota-tool` 寫成 recipe。
+- 整合 RAUC 或 SWUpdate：A/B rootfs、簽章映像、開機失敗回滾（tryboot 或 U-Boot）。
+- **完成標準**：Yocto 映像功能與 Buildroot 版相同；更新途中斷電仍可開機，放入壞映像會自動回滾；能說明 Buildroot 與 Yocto 的取捨。
 
-### M6（後續）：nRF54L15 DK BLE 節點
-- 此部分先擱置，等 M0–M5 穩定後再慢慢做。
-- 用 nRF Connect SDK（board target `nrf54l15dk/nrf54l15/cpuapp`）寫 BLE peripheral，提供自訂 GATT service（感測值 notify、設定 characteristic）。
-- Pi 5 端用 `bluetoothctl` 驗證連線與 notify。
-- daemon 端加上 BlueZ D-Bus 資料來源（M3 先把資料來源設計成可擴充的介面）。
-- **完成標準**：Pi 5 能穩定訂閱 nRF 的資料，斷線後自動重連。
+### M6：Camera（年後，約 3～4 週）
+- **6a. V4L2 user space**（約 1 週）：用 USB webcam 練開裝置、`VIDIOC_S_FMT`、`mmap` buffer、`QBUF`/`DQBUF`。
+- **6b. IMX219 bring-up**（約 2～3 週）：讀主線 `imx219.c`（I2C 暫存器、V4L2 subdev、control）；DT overlay 描述 sensor 與 CSI-2；用 `media-ctl`、`v4l2-ctl` 跑通 media pipeline、抓 raw 影像；進階：自己編成 module、加一個 sensor mode；對照 libcamera 的 `imx219.json` 理解 ISP 與 3A。
+- **完成標準**：自己編的 IMX219 module 能抓到 raw 影像，並能說明 media pipeline 每一段。
 
-## 4. 目錄對應
+### M7：二選一（約 3 月之後再決定）
+- **A. 自幹 OS**：Cortex-M mini RTOS（PendSV context switch、SysTick scheduler、semaphore、queue），有興趣再往 ARM64（exception level、MMU）。
+- **B. Camera 機器人**：IMX296 Global Shutter Camera，STM32 送外部觸發讓相機和 IMU 硬體同步，做 VO/VIO，把 driver、sensor fusion 串成完整作品。
+
+## 4. 延伸項目（主線外，擱置）
+
+- **資料上雲（MQTT）**：Camera 之後有影像資料時再考慮，daemon 把感測／影像資料發到 broker，並訂閱指令 topic 下發給 MCU。
+- **nRF54L15 DK BLE 節點**：nRF Connect SDK 寫 BLE peripheral，Pi 5 端走 BlueZ D-Bus。
+- **系統強化**：唯讀 rootfs、dm-verity、非 root 執行服務、CI（GitHub Actions）。
+- **其他 driver 分支**：remoteproc／rpmsg（Linux + MCU）、Camera Module 3（IMX708，自動對焦 VCM、HDR）。
+
+## 5. 目錄對應
 
 | 目錄 | 內容 | 對應里程碑 |
 |---|---|---|
 | `br2-external/` | Buildroot 外部樹、defconfig、自訂 package | M0、M2–M4 |
-| `mcu/` | STM32 與 nRF 韌體（建議分 `mcu/stm32/`、`mcu/nrf/`） | M1、M4、M6 |
-| `linux/kernel-module/` | STM32 UART 驅動 | M2 |
-| `linux/daemon/` | 閘道服務 | M3、M6 |
-| `linux/ota-tool/` | OTA 更新工具 | M4 |
+| `mcu/stm32/` | STM32 韌體與 bootloader | M1、M3 |
+| `linux/kernel-module/` | STM32 SPI IIO driver | M2 |
+| `linux/ota-tool/` | STM32 韌體更新工具 | M3 |
+| `linux/pcie-edu/`（預計） | QEMU `edu` PCI driver | M4 |
+| `yocto/`（預計） | `meta-linux-gateway` layer | M5 |
+| `linux/camera/`（預計） | V4L2 練習與 IMX219 相關程式 | M6 |
 | `docs/` | 硬體、協定、架構文件 | 全程 |
 | `notes/` | 學習筆記：基礎觀念重點與「為什麼」 | 全程 |
 
-## 5. 下一步
+## 6. 下一步
 
-1. 其他待確認項目若無異議就沿用預設。
-2. 開始 M0（分支 `feat/boot`）：依 [docs/m0-guide.md](docs/m0-guide.md) 的 L0–L7 逐課進行，對應 [docs/m0-buildroot.md](docs/m0-buildroot.md) 的步驟 1–10。已確認 init 用 systemd、console 用 Raspberry Pi Debug Probe。
-3. microSD USB 讀卡機已到手，L3 燒錄與開機驗證（m0-buildroot.md 步驟 8–9）不再受硬體阻擋。
-4. 過程中遇到的基礎觀念記在 [notes/](notes/)（索引與寫法見 [notes/README.md](notes/README.md)）。
+1. 確認 IMU 型號與 data-ready GPIO，寫進 `docs/hardware.md`。
+2. 繼續 M0（分支 `feat/boot`）：依 [docs/m0-guide.md](docs/m0-guide.md) 的 L0–L7 逐課進行，對應 [docs/m0-buildroot.md](docs/m0-buildroot.md) 的步驟 1–10。
+3. 過程中遇到的基礎觀念記在 [notes/](notes/)（索引與寫法見 [notes/README.md](notes/README.md)）。
+4. [docs/architecture.md](docs/architecture.md) 的系統圖仍是 v0.5（UART serdev、MQTT、nRF），M0 結束前更新。

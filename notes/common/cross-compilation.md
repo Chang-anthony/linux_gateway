@@ -43,7 +43,7 @@ flowchart LR
 
 真正會出問題的，是用 toolchain 以外的地方（例如主機的 `/usr/lib`）拿到的函式庫。
 
-**sysroot 是什麼？** 交叉編譯時，編譯器要找 target 的 `stdio.h`、`libc.so`、你的 daemon 要用的 `libmosquitto.so`。這些檔案不能從主機的 `/usr` 拿，而是從一個「模擬 target 根目錄」的資料夾拿，這個資料夾就叫 sysroot。Buildroot 的 `output/staging/` 就是 sysroot：它和 `output/target/` 的內容相似，但保留了標頭檔、靜態函式庫和 debug symbol，因為這些只有編譯時需要，不必放上板子。
+**sysroot 是什麼？** 交叉編譯時，編譯器要找 target 的 `stdio.h`、`libc.so`、你的程式要連結的函式庫（例如 `libiio.so`）。這些檔案不能從主機的 `/usr` 拿，而是從一個「模擬 target 根目錄」的資料夾拿，這個資料夾就叫 sysroot。Buildroot 的 `output/staging/` 就是 sysroot：它和 `output/target/` 的內容相似，但保留了標頭檔、靜態函式庫和 debug symbol，因為這些只有編譯時需要，不必放上板子。
 
 **名詞陷阱：autoconf 的 `--host`。** 在 GNU autoconf（`./configure`）的用語裡，`--build` 是編譯的機器，`--host` 是**程式執行的機器**。所以交叉編譯時寫的是 `./configure --host=aarch64-buildroot-linux-gnu`，這裡的 host 指的其實是 target。Buildroot 的 package 會自動處理這件事，但之後自己手動交叉編譯時要記得。
 
@@ -67,7 +67,7 @@ bash: ./output/target/bin/busybox: cannot execute binary file: Exec format error
 **用在哪幾課**
 
 - [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：第一次介紹
-- 之後：M0 L2 用 `file output-upstream/target/bin/busybox` 實際驗證；M1、M3 自己交叉編譯程式
+- 之後：M0 L2 用 `file output-upstream/target/bin/busybox` 實際驗證；M2、M3 自己交叉編譯 driver 與工具
 
 **相關觀念**
 

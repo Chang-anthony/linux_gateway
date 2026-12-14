@@ -130,7 +130,7 @@ $ du -sh /usr
 **用在哪幾課**
 
 - [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：四大件之一
-- 之後：M0 L2 看 `output-upstream/target/`；M0 L3 開機時看 rootfs 掛上的 log；M0 L4 選 init 系統；M0 L5 用 overlay、post-build 加檔案；M4 A/B 兩份 rootfs；M5 唯讀 rootfs
+- 之後：M0 L2 看 `output-upstream/target/`；M0 L3 開機時看 rootfs 掛上的 log；M0 L4 選 init 系統；M0 L5 用 overlay、post-build 加檔案；M5 A/B 兩份 rootfs；之後唯讀 rootfs
 
 **相關觀念**
 

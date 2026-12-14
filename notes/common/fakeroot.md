@@ -140,7 +140,7 @@ flowchart LR
 **用在哪幾課**
 
 - [M0 L2 純上游建置](../m0/l2-upstream-build/README.md)：驗證 ②
-- 之後：M0 L5 選擇 post-build 還是 post-fakeroot 腳本；M5 唯讀 rootfs 的權限設定
+- 之後：M0 L5 選擇 post-build 還是 post-fakeroot 腳本；之後唯讀 rootfs 的權限設定
 
 **相關觀念**
 

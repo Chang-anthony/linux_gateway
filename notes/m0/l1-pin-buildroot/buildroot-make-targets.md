@@ -20,13 +20,13 @@
 | | `distclean` | 連 `.config` 一起刪 | 從頭來過。我們用 `O=`，直接 `rm -rf output/` 效果一樣 |
 | Build | `all`（就是單打 `make`） | 建出整個系統與映像 | 平常 |
 | | `toolchain` | 只準備 toolchain | 只想先確認 toolchain 沒問題 |
-| | `sdk` | 打包成可攜帶的 toolchain + sysroot | M3 要在 Buildroot 之外編 daemon 時 |
+| | `sdk` | 打包成可攜帶的 toolchain + sysroot | 要在 Buildroot 之外編自己的程式時 |
 | Configuration | `menuconfig` | 文字選單，編輯 `.config` | 改設定 |
 | | `savedefconfig` | 把 `.config` 壓成最小差異，存回 `BR2_DEFCONFIG` | 改完設定後，準備 commit 前 |
 | | `olddefconfig` | 新版 Buildroot 多出的選項一律填預設值 | 升級 Buildroot 之後 |
 | | `<名稱>_defconfig` | 從 defconfig 產生 `.config`（`help` 沒列出，但最常用） | 第一次設定 output 目錄 |
 | Package-specific | `<pkg>`、`<pkg>-rebuild` 等 | 只處理單一 package（見下一節） | 開發自己的 package、除錯 |
-| Documentation | `graph-build`、`graph-size` | 畫出各 package 的建置時間、檔案系統大小 | M5 要優化建置時間或映像大小時 |
+| Documentation | `graph-build`、`graph-size` | 畫出各 package 的建置時間、檔案系統大小 | 之後要優化建置時間或映像大小時 |
 | Miscellaneous | `source` | 先把所有原始碼下載完 | 網路不穩、想離線建置時 |
 | | `legal-info` | 收集所有 package 的授權資訊 | 產品出貨前 |
 | | `list-defconfigs` | 列出所有 defconfig，包含 br2-external 裡的 | L4 驗證 br2-external 有沒有被認到 |
@@ -68,7 +68,7 @@ output/build/busybox-1.37.0/        ← 版本號為示意
 
 | 改了什麼 | 用什麼 |
 |---|---|
-| 只改了 package 的原始碼（例如自己的 daemon） | `make <pkg>-rebuild all` |
+| 只改了 package 的原始碼（例如自己的 driver） | `make <pkg>-rebuild all` |
 | 改了會影響 configure 的選項 | `make <pkg>-reconfigure all` |
 | 換了 package 版本、patch，或不確定 | `make <pkg>-dirclean all` |
 | 改了 toolchain、init 系統、C 函式庫這類全域選項 | `rm -rf output/` 整個重建 |

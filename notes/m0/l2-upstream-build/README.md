@@ -145,7 +145,7 @@ flowchart LR
    - 設定 `QEMU_LD_PREFIX=$PWD/output-upstream/target` 後就能執行：`busybox --list` 有 279 個 applet，執行 symlink `target/bin/ls` 會表現得像 ls。→ [binfmt_misc 與 qemu-user](../../common/binfmt-qemu-user.md)
 3. **新的 daemon 要取名 S30 還是 S60？** **S60**。
    - `rcS` 依檔名順序執行，網路在 `S40network`；S30 會在網路設定之前啟動。
-   - 但檔名順序只保證「執行過」，不保證「準備好」，也沒有相依性和自動重啟。M3 用 systemd 的 `After=`、`Wants=network-online.target`、`Restart=on-failure` 解決。→ [Init 系統](../../common/init-system.md)「靠檔名排順序」
+   - 但檔名順序只保證「執行過」，不保證「準備好」，也沒有相依性和自動重啟。我們改用 systemd 的 `After=`、`Wants=network-online.target`、`Restart=on-failure` 解決。→ [Init 系統](../../common/init-system.md)「靠檔名排順序」
 
 ## 旁支
 

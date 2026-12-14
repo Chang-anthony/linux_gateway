@@ -38,7 +38,7 @@ shell 不看程式印了什麼，只看它回傳的數字；`&&` 和 `||` 就是
 | L2 `post-image.sh` 開頭的 `set -e`、結尾的 `exit $?` | 任何一步失敗就停下，並把 genimage 的結果回傳給 Buildroot |
 | Buildroot 本身 | 任何 package 的某一步回傳非 0，整個建置就停止，印出 `make: *** … Error` |
 | L5 自己寫 `post-build.sh` | 也要加 `set -e`，否則中間失敗了，建置還是會繼續，產生一個有問題的映像 |
-| M3 systemd 管理 daemon | `Restart=on-failure`：daemon 以非 0 結束時才重新啟動 |
+| systemd 管理自己的服務（例如 M3 `ota-tool`） | `Restart=on-failure`：服務以非 0 結束時才重新啟動 |
 
 ### 實測
 
@@ -67,7 +67,7 @@ $ python3 -c "import ctypes; ctypes.string_at(0)"; echo $?
 **用在哪幾課**
 
 - [M0 L2 純上游建置](../m0/l2-upstream-build/README.md)：驗證 ③
-- 之後：M0 L3 `dd` 是否成功；M0 L5 寫 `post-build.sh`；M3 systemd 的 `Restart=on-failure`
+- 之後：M0 L3 `dd` 是否成功；M0 L5 寫 `post-build.sh`；M3 起 systemd 的 `Restart=on-failure`
 
 **相關觀念**
 

@@ -65,7 +65,7 @@ BootROM 越小越好：它無法修正，有 bug 就是整批晶片的 bug。所
 **用在哪幾課**
 
 - [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：自我檢查第 1、4 題
-- 之後：M0 L3 對照開機 log；M0 L5 寫 `config.txt`、`cmdline.txt`；M4 決定 tryboot 或 U-Boot
+- 之後：M0 L3 對照開機 log；M0 L5 寫 `config.txt`、`cmdline.txt`；M5 決定 tryboot 或 U-Boot
 
 **相關觀念**
 

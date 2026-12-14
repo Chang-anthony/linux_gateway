@@ -43,7 +43,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph A["行程 A（daemon）"]
+    subgraph A["行程 A（服務）"]
         AV1["虛擬 0x400000<br/>自己的程式碼"]
         AV2["虛擬 0x7f00…<br/>libc"]
     end
@@ -188,7 +188,7 @@ $ echo $?
 **用在哪幾課**
 
 - [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：課後提問
-- 之後：M0 L3 在 Pi 5 上確認 page 大小；M2 driver 用 `ioremap` 建立對應；M3 daemon 出現 segfault 時除錯
+- 之後：M0 L3 在 Pi 5 上確認 page 大小；M2 driver 用 `ioremap` 建立對應；自己的程式出現 segfault 時除錯
 
 **相關觀念**
 

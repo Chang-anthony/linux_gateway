@@ -36,7 +36,7 @@ flowchart TB
 | 相依套件 | apt 自動拉進一大串 | 只有你選的，加上必要相依 |
 | 系統狀態存在哪 | 板子上的 `/var/lib/dpkg`，每台板子可能都不一樣 | git 裡的 defconfig + `br2-external/` |
 | 想改的話 | 再 `apt install` 或修改設定檔 | 改設定 → 重建 → 重燒或 OTA |
-| 更新方式 | 逐個套件更新，更新中斷可能留下半套狀態 | 整顆映像替換（M4 的 A/B OTA） |
+| 更新方式 | 逐個套件更新，更新中斷可能留下半套狀態 | 整顆映像替換（M5 的 A/B OTA） |
 
 **為什麼產品要用映像式？**
 
@@ -50,14 +50,14 @@ flowchart TB
 - 自己的程式用 `make <pkg>-rebuild` 只重建那一個 package，再 `scp` 到板子上測試，最後才重建整顆映像
 - 真的需要套件管理的大型系統會改用 Yocto（有 package feed）或 Debian 系的方案
 
-**為什麼這個專案適合 Buildroot：** 我們要學的就是「系統是怎麼組起來的」，而且 M4 要做整機映像 OTA。在 apt 系統上，這兩件事都會被隱藏起來。
+**為什麼這個專案適合 Buildroot：** 我們要學的就是「系統是怎麼組起來的」，而且 M5 要做整機映像 OTA。在 apt 系統上，這兩件事都會被隱藏起來。
 
 ## 相關
 
 **用在哪幾課**
 
 - [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：自我檢查第 3 題
-- 之後：M0 L4 defconfig 就是系統的「原始碼」；M4 整機映像 OTA
+- 之後：M0 L4 defconfig 就是系統的「原始碼」；M5 整機映像 OTA
 
 **相關觀念**
 
@@ -66,4 +66,4 @@ flowchart TB
 
 **文件**
 
-- [PLAN.md](../../PLAN.md) M4 OTA 更新
+- [PLAN.md](../../PLAN.md) M3 STM32 OTA、M5 整機 A/B OTA

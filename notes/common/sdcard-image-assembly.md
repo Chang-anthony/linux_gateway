@@ -129,7 +129,7 @@ Pi 5 的 EEPROM bootloader 只認得 FAT 檔案系統，所以 firmware 要讀�
 **用在哪幾課**
 
 - [M0 L2 純上游建置](../m0/l2-upstream-build/README.md)：閱讀 ④d、④e，自我檢查第 3 題
-- 之後：M0 L5 用 rpi-firmware 選項指到自己的 `config.txt`、`cmdline.txt`；M4 改寫 genimage 配方做 A/B 分割區
+- 之後：M0 L5 用 rpi-firmware 選項指到自己的 `config.txt`、`cmdline.txt`；M5 做 A/B 分割區（Yocto 用 wic，概念相同）
 
 **相關觀念**
 

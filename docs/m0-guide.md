@@ -56,7 +56,7 @@
 | Yocto | 業界大型產品常用，功能最完整 | 學習曲線陡，第一次建置要好幾個小時；對一個人的 side project 太重 |
 | **Buildroot** | 一個 defconfig 檔決定整個系統；準備 toolchain，從原始碼建出 kernel、rootfs、SD 卡映像；可重現 | 沒有套件管理（`apt`），改東西要重建映像，這正是嵌入式產品的常態 |
 
-Buildroot 的核心想法：**映像是建置的產物，不是在板子上一個一個裝出來的。** 板子上的狀態永遠可以從 git 裡的設定重新建出來。這也是 M4 OTA「整顆映像更新」能成立的前提。
+Buildroot 的核心想法：**映像是建置的產物，不是在板子上一個一個裝出來的。** 板子上的狀態永遠可以從 git 裡的設定重新建出來。這也是 M5 OTA「整顆映像更新」能成立的前提。
 
 **4. 開機流程與建置流程。** 先看 [architecture.md](architecture.md) 的圖 1、2、3。現在不用全懂，L2、L3 會實際對照。
 
@@ -731,9 +731,9 @@ KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 ```
 
-注意 root 在 UART console 上仍是無密碼登入，這是開發期的取捨，M5 會收緊。
+注意 root 在 UART console 上仍是無密碼登入，這是開發期的取捨，之後系統強化時再收緊。
 
-**5. 版本資訊。** Buildroot 會自己產生 `/etc/os-release`（含 Buildroot 版本 `VERSION_ID`）。我們在 `post-build.sh` 加上 `IMAGE_VERSION=<git describe>`，之後 M4 的 OTA 才知道「板子上跑的是哪一次建置」。
+**5. 版本資訊。** Buildroot 會自己產生 `/etc/os-release`（含 Buildroot 版本 `VERSION_ID`）。我們在 `post-build.sh` 加上 `IMAGE_VERSION=<git describe>`，之後 M5 的整機 OTA 才知道「板子上跑的是哪一次建置」。
 
 ### 你要打的指令
 
@@ -849,7 +849,7 @@ ssh -o PubkeyAuthentication=no root@<ip>          # 應被拒
 
 ### 觀念
 
-文件是給未來的自己的。M0 結束時寫下的東西，M4 要改分割區、M5 要寫 CI 時都會回來看。
+文件是給未來的自己的。M0 結束時寫下的東西，M5 要改成 A/B 分割區時都會回來看。
 
 ### 要做的事
 

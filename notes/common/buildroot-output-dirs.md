@@ -86,7 +86,7 @@ Buildroot 以你的帳號執行，不是 root，所以 `target/` 裡的檔案擁
 **用在哪幾課**
 
 - [M0 L2 純上游建置](../m0/l2-upstream-build/README.md)：自我檢查第 2 題
-- 之後：M0 L4、L5 檢查 `target/` 有沒有放進我們的檔案；M3 用 `host/` 的編譯器和 `staging/` 編 daemon
+- 之後：M0 L4、L5 檢查 `target/` 有沒有放進我們的檔案；M2、M3 用 `host/` 的編譯器和 `staging/` 編 driver 與工具
 
 **相關觀念**
 

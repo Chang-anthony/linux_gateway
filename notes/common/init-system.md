@@ -7,7 +7,7 @@
 - **init 是 kernel 執行的第一個使用者程式（PID 1）**，負責把系統其他部分帶起來：掛載檔案系統、啟動服務、開 getty。它是 rootfs 裡的 `/sbin/init`。
 - init 系統和 CPU 架構無關：`aarch64` 是 CPU 架構，init 系統是 BusyBox init、SysV init、systemd 這類**軟體**。
 - 上游 `raspberrypi5_defconfig` **沒有設定** init，所以用 Buildroot 的預設值 **BusyBox init**：`/sbin/init` → `busybox`，設定檔是 `/etc/inittab`，服務腳本在 `/etc/init.d/`。
-- 我們在 L4 會改成 **systemd**：服務用 unit 檔描述、依相依性平行啟動、程式掛掉可以自動重啟，對 M3 daemon 和 M4 OTA 比較方便；代價是體積和開機時間比較大。
+- 我們在 L4 會改成 **systemd**：服務用 unit 檔描述、依相依性平行啟動、程式掛掉可以自動重啟，對自己的服務（例如 M3 `ota-tool`）和 M5 OTA 比較方便；代價是體積和開機時間比較大。
 - 改 init 系統會影響每個 package 安裝的內容，所以**只能整個重建**。
 
 ## 為什麼
@@ -121,7 +121,7 @@ init 先依序做完 sysinit 的工作，再透過 `rcS` 按檔名順序啟動�
 | 行 | action | 做什麼、為什麼 |
 |---|---|---|
 | 1 | sysinit | 掛上 `/proc`，後面很多指令要讀它 |
-| 2 | sysinit | **把 `/` 重新掛成可寫**。`cmdline.txt` 沒寫 `rw`，kernel 預設以**唯讀**掛上 rootfs，init 再改成可寫。M5 做唯讀 rootfs 時，就是拿掉這一步 |
+| 2 | sysinit | **把 `/` 重新掛成可寫**。`cmdline.txt` 沒寫 `rw`，kernel 預設以**唯讀**掛上 rootfs，init 再改成可寫。之後做唯讀 rootfs 時，就是拿掉這一步 |
 | 3–5 | sysinit | 建立 `/dev/pts`、`/dev/shm`、`/run/lock/subsys` 目錄；`mount -a` 掛上 `/etc/fstab` 列出的所有檔案系統 |
 | 6 | sysinit | 啟用 swap（上游沒有 swap，這行不做事） |
 | 7–10 | sysinit | 建立 `/dev/fd`、`/dev/stdin` 等 symlink；`null::` 表示輸出丟到 `/dev/null`，不印在 console 上 |
@@ -150,7 +150,7 @@ rcK  rcS  S01seedrng  S01syslogd  S02klogd  S02sysctl  S11modules  S40network  S
 4. **數字會衝突、會不夠用。** 已經有兩個 `S01`、兩個 `S02`；各 package 自己挑數字，要插到中間時可能沒有空位。
 5. **掛掉沒人管。** 只有 inittab 裡 respawn 的項目會被重新啟動。
 
-systemd 用 unit 檔明確寫出相依性來解決這些問題，M3 的 daemon 會寫成：
+systemd 用 unit 檔明確寫出相依性來解決這些問題。一個需要網路的服務會寫成：
 
 ```ini
 [Unit]
@@ -158,7 +158,7 @@ Wants=network-online.target      # 需要網路「真的可用」，不只是設
 After=network-online.target      # 並且排在它之後
 
 [Service]
-ExecStart=/usr/bin/gateway-daemon
+ExecStart=/usr/bin/my-service
 Restart=on-failure               # 掛掉自動重啟
 ```
 
@@ -173,7 +173,7 @@ Restart=on-failure               # 掛掉自動重啟
 | 大小 | 很小，BusyBox 本身就是 init | 大得多，相依的 package 也多 |
 | 適合 | 極簡、開機要快的系統 | 服務多、需要管理與監控的系統 |
 
-M3 的完成標準是「daemon 被 kill 後自動重啟」，M4 的 OTA 工具（RAUC、SWUpdate）也和 systemd 整合得比較好，所以 M0 選擇 systemd。
+服務掛掉要能自動重啟，M5 的 OTA 工具（RAUC、SWUpdate）也和 systemd 整合得比較好，所以 M0 選擇 systemd。
 
 ## 驗證
 
@@ -190,7 +190,7 @@ M3 的完成標準是「daemon 被 kill 後自動重啟」，M4 的 OTA 工具�
 **用在哪幾課**
 
 - [M0 L2 純上游建置](../m0/l2-upstream-build/README.md)：自我檢查第 1 題
-- 之後：M0 L3 開機時看 init 的訊息；M0 L4 改成 systemd；M3 daemon 的 unit 檔
+- 之後：M0 L3 開機時看 init 的訊息；M0 L4 改成 systemd；自己服務的 unit 檔
 
 **相關觀念**
 

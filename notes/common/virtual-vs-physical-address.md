@@ -69,7 +69,7 @@ flowchart LR
     DT["Device Tree<br/>reg = 實體位址、大小"] --> DRV["driver probe()<br/>devm_ioremap_resource()"] --> VA["kernel 虛擬位址<br/>readl()/writel() 存取"]
 ```
 
-Device Tree 告訴 kernel 這個周邊的暫存器在哪個實體位址，driver 用 `ioremap` 取得對應的虛擬位址，再讀寫暫存器。M2 的 serdev driver 會用到現成的 UART driver，自己通常不需要 ioremap，但讀 Pi 5 的 Device Tree 時就會看到這些實體位址。
+Device Tree 告訴 kernel 這個周邊的暫存器在哪個實體位址，driver 用 `ioremap` 取得對應的虛擬位址，再讀寫暫存器。M2 的 SPI driver 透過現成的 SPI controller driver 傳輸，自己通常不需要 ioremap，但讀 Pi 5 的 Device Tree 時就會看到這些實體位址。
 
 ### 自己看看（在你的 Ubuntu 上）
 
@@ -105,7 +105,7 @@ $ filefrag -v /usr/bin/ls
 **用在哪幾課**
 
 - [M0 L0 嵌入式 Linux 的全貌](../m0/l0-big-picture/README.md)：課後提問
-- 之後：M0 L2 讀 kernel 的 `System.map`（`output-upstream/build/linux-*/System.map`）；M2 Device Tree 與 driver；M3 用 `/proc/<pid>/maps` 除錯 daemon
+- 之後：M0 L2 讀 kernel 的 `System.map`（`output-upstream/build/linux-*/System.map`）；M2 Device Tree 與 driver；用 `/proc/<pid>/maps` 除錯自己的 user-space 程式
 
 **相關觀念**
 

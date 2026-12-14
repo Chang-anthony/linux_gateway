@@ -9,7 +9,7 @@
 
 **做：** Buildroot 版本固定、`br2-external` 骨架、自訂 defconfig、建置腳本、燒錄與開機驗證、`docs/hardware.md`。
 
-**不做（留給後續）：** A/B 分割區與 U-Boot（M4）、kernel module 與 DT overlay（M2）、daemon（M3）、唯讀 rootfs 與 CI（M5）。
+**不做（留給後續）：** kernel module 與 DT overlay（M2）、STM32 OTA（M3）、A/B 分割區與 U-Boot（M5，Yocto）、唯讀 rootfs 與 CI（延伸項目）。
 
 ## 2. 關鍵決定
 
@@ -18,9 +18,9 @@
 | Buildroot 版本 | 固定在 **2026.02.x**（目前最新的 .02 系列，Buildroot 慣例的長期維護版），以 git submodule 放在 `buildroot/` | 版本可重現；之後升級只要改 submodule commit |
 | 基礎 defconfig | `raspberrypi5_defconfig`（AArch64；kernel 以 Raspberry Pi 的 `bcm2712_defconfig` 為基礎，再用 `linux-4k-page-size.fragment` 改成 4K page。2026-12-12 更正：原本誤寫為 16K） | 上游已維護好 firmware、kernel、`genimage` 設定 |
 | 建置方式 | out-of-tree：`make -C buildroot O=$PWD/output BR2_EXTERNAL=$PWD/br2-external linux_gateway_defconfig` | 原始碼樹保持乾淨，`output/` 可隨時砍掉重建 |
-| 開機流程 | Pi 5 原生 firmware（EEPROM bootloader → `config.txt` → kernel），**M0 不用 U-Boot** | 最少變數；M4 做 A/B 時再決定 tryboot 或 U-Boot |
+| 開機流程 | Pi 5 原生 firmware（EEPROM bootloader → `config.txt` → kernel），**M0 不用 U-Boot** | 最少變數；M5 做 A/B 時再決定 tryboot 或 U-Boot |
 | Toolchain | **Bootlin 外部 toolchain**（aarch64、glibc、stable），沿用上游 `raspberrypi5_defconfig` 的設定（2026-12-12 確認） | 預先建好，省下自己建 gcc 的時間；上游已在 Pi 5 測過；Buildroot 會把 toolchain 自帶的 glibc 複製進 rootfs，libc 一樣一致 |
-| Init 系統 | **systemd**（2026-12-09 確認） | M3 daemon 自動重啟、M4 RAUC/SWUpdate 整合都較順。改 init 需整個重建，所以 M0 就定案 |
+| Init 系統 | **systemd**（2026-12-09 確認） | M3 `ota-tool` 等服務自動重啟、M5 RAUC/SWUpdate 整合都較順。改 init 需整個重建，所以 M0 就定案 |
 | Console | Pi 5 的 **3-pin debug UART 接頭**（`ttyAMA10`，115200 8N1），接 **Raspberry Pi Debug Probe**（2026-12-09 確認），host 端 `/dev/ttyACM0` | GPIO14/15（`ttyAMA0`）保留給 M1 的 STM32 連線，兩者不衝突 |
 | 網路與 SSH | 有線乙太網路 DHCP；OpenSSH（或 Dropbear），只允許金鑰登入 | Wi-Fi 先不做，減少韌體與設定變數 |
 | 下載與快取 | `BR2_DL_DIR=~/.cache/buildroot/dl`、`BR2_CCACHE_DIR=~/.cache/buildroot/ccache` | 砍掉 `output/` 重建時不必重新下載與全編 |
@@ -125,7 +125,7 @@ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_LINUX_GATEWAY_PATH)/board/raspberrypi5/rootfs
 BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_LINUX_GATEWAY_PATH)/board/raspberrypi5/post-build.sh"
 BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_LINUX_GATEWAY_PATH)/board/raspberrypi5/post-image.sh"
 
-BR2_TARGET_ROOTFS_EXT2_SIZE="256M"             # 預留之後放 daemon、mosquitto client 的空間
+BR2_TARGET_ROOTFS_EXT2_SIZE="256M"             # 預留之後放 driver、ota-tool 等自己程式的空間
 ```
 
 - 實際值在執行當下對照 2026.02.x 的 `raspberrypi5_defconfig` 調整（例如 kernel 與 firmware 的 tarball 版本沿用上游）。
@@ -190,7 +190,7 @@ sudo dd if=output/images/sdcard.img of=/dev/sdX bs=4M conv=fsync status=progress
 | Init | `systemctl is-system-running` | `running`（或只有可解釋的 `degraded`） |
 | 網路 | `ip addr show eth0` | 取得 DHCP 位址 |
 | SSH | `ssh root@<ip>`（金鑰） | 可登入；密碼登入被拒 |
-| 開機時間 | `systemd-analyze` | 記錄基準值，M5 優化時比較 |
+| 開機時間 | `systemd-analyze` | 記錄基準值，之後優化時比較 |
 | 重開機 | `reboot` 連續 3 次 | 每次都正常回到 login |
 
 ### 步驟 10：文件與收尾

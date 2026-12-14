@@ -4,18 +4,18 @@ Working guidelines for this repository, shared by Anthony and every Claude sessi
 
 ## Project
 
-An embedded Linux IoT gateway on a Raspberry Pi 5, built by hand end to end: MCU firmware, kernel driver, userspace daemon, Buildroot image, and OTA updates. It is a side project for learning.
+An embedded Linux project on a Raspberry Pi 5 with an STM32 coprocessor, built by hand end to end: MCU firmware, kernel driver, Buildroot (later Yocto) image, secure OTA, PCIe, and camera bring-up. It is a side project for learning.
 
 - Overview and build steps: [README.md](README.md)
-- Goals, milestones (M0–M6), and open decisions: [PLAN.md](PLAN.md)
+- Goals, milestones (M0–M7), and open decisions: [PLAN.md](PLAN.md)
 - Detailed milestone plans and hardware notes: [docs/](docs/)
 - Learning notes on fundamental concepts: [notes/](notes/)
 
 | Role | Hardware |
 |---|---|
 | Gateway host | Raspberry Pi 5 |
-| Wired node | STM32F4VET6, UART to Pi 5 GPIO14/15 (`ttyAMA0`) |
-| Wireless node | Nordic nRF54L15 DK, nRF Connect SDK, BLE (deferred to M6) |
+| Sensor coprocessor | STM32F4VET6: I2C IMU; SPI slave + data-ready IRQ to Pi 5 SPI0 for data; UART to Pi 5 GPIO14/15 (`ttyAMA0`) for commands and OTA |
+| Camera (M6) | Camera Module v2 (IMX219) |
 | Pi 5 console | 3-pin debug UART (`ttyAMA10`, 115200 8N1) |
 
 Keep GPIO14/15 free for the STM32 link. Do not put the console on it.
@@ -25,10 +25,9 @@ Keep GPIO14/15 free for the STM32 link. Do not put the console on it.
 ```
 br2-external/          Buildroot external tree: defconfig, board files, custom packages
 buildroot/             Buildroot submodule, pinned; never edit upstream files here
-mcu/stm32/, mcu/nrf/   MCU firmware
-linux/kernel-module/   serdev driver for the STM32 link
-linux/daemon/          gateway daemon
-linux/ota-tool/        OTA update tool
+mcu/stm32/             STM32 firmware and bootloader
+linux/kernel-module/   SPI IIO driver for the STM32 link
+linux/ota-tool/        signed firmware update tool for the STM32
 docs/                  milestone plans, hardware, protocol, architecture
 notes/                 learning notes by lesson (notes/m0/l1-…/), shared concepts in notes/common/
 output/                build output, not committed
@@ -44,7 +43,7 @@ output/                build output, not committed
 - **Ask first** before installing host packages (`apt`, `pip`, …), starting a full Buildroot build or any other long job, writing to a block device (SD card flashing), or changing anything outside this repository.
 - **Never** write to a disk without first confirming the target with `lsblk`. Flashing is Anthony's call.
 - **Buildroot.** Change the config with `make menuconfig` and then `make savedefconfig`. Do not hand-edit `output/.config`. Put customizations in `br2-external/`, never in `buildroot/`.
-- **Secrets.** Do not commit SSH keys, Wi-Fi passwords, MQTT credentials, or signing keys. Read them from the environment or from files outside the repo at build time.
+- **Secrets.** Do not commit SSH keys, Wi-Fi passwords, credentials, or signing keys. Read them from the environment or from files outside the repo at build time.
 - **Progress.** When a milestone is done, tick it in README.md and PLAN.md, and add the build or usage steps to README.
 
 ## Learning notes
@@ -64,6 +63,10 @@ This is a learning project, so every working session also records the fundamenta
 - **Index.** Update the lesson table and the common-concepts table in `notes/README.md`.
 - **Commit** notes with the work that produced them, or as their own small commit.
 
+## Scope of this repository
+
+This repository holds only technical content and the side project's architecture: code, build files, technical plans, docs, and learning notes. Do not add job search, career, resume, or other personal content to any file here.
+
 ## Language
 
 - Code, comments, commit messages, and `README.md`: English.
@@ -78,5 +81,7 @@ These are in PLAN.md and the milestone plans. Follow them unless Anthony changes
 - Buildroot 2026.02.x as a submodule (pinned at 2026.02.3), based on `raspberrypi5_defconfig`; out-of-tree build into `output/`
 - Toolchain: external Bootlin toolchain (aarch64, glibc, stable), as in the upstream defconfig (confirmed 2026-12-12)
 - Init: systemd (confirmed 2026-12-09); console on the Pi 5 debug UART via a Raspberry Pi Debug Probe
-- Boot: Pi 5 native firmware; no U-Boot until M4 decides the A/B scheme
-- Upstream: MQTT (local Mosquitto); daemon in C; OTA with RAUC or SWUpdate
+- Boot: Pi 5 native firmware; no U-Boot until M5 (Yocto) decides the A/B scheme
+- Data path: IMU over I2C to STM32, STM32 as SPI slave with a data-ready IRQ to Pi 5 SPI0, SPI IIO driver on the Pi; UART for commands and STM32 OTA
+- OTA: signed STM32 firmware in M3; Pi A/B image with RAUC or SWUpdate in M5
+- Out of the main line for now: MQTT/cloud upload, nRF54L15 BLE node

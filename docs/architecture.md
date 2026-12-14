@@ -1,6 +1,6 @@
 # 系統架構
 
-> 狀態：v1（2026-12-09）。圖用 Mermaid 繪製，GitHub 與裝了 Mermaid 外掛的 VS Code 預覽都能直接顯示。
+> 狀態：v2（2026-12-14，對應 PLAN.md v0.6）。圖用 Mermaid 繪製，GitHub 與裝了 Mermaid 外掛的 VS Code 預覽都能直接顯示。
 > 上層計畫見 [PLAN.md](../PLAN.md)；M0 的教學講義見 [m0-guide.md](m0-guide.md)。
 
 本文件有五張圖，由大到小：
@@ -30,54 +30,46 @@ flowchart LR
         SYS["systemd（PID 1）"]
         GETTY["getty（serial console）"]
         SSHD["sshd"]
-        KM["kernel module<br/>serdev driver"]
-        D["gateway daemon"]
+        KM["SPI IIO driver<br/>data-ready IRQ"]
+        APP["user space<br/>iio_readdev、/sys/bus/iio"]
         OTA["ota-tool"]
-        BZ["BlueZ"]
         FW --> K --> SYS
         SYS --> GETTY
         SYS --> SSHD
-        SYS --> D
         SYS --> OTA
         K --- KM
-        KM -->|"/dev, sysfs"| D
-        BZ -->|"D-Bus"| D
+        KM -->|"IIO"| APP
     end
 
-    STM["STM32F4VET6<br/>有線感測節點"]
-    NRF["nRF54L15 DK<br/>無線感測節點"]
-    MQ["MQTT broker<br/>Mosquitto"]
+    IMU["IMU（I2C）"]
+    STM["STM32F4VET6<br/>感測協處理器"]
 
     BR -->|"sdcard.img 燒到 SD 卡"| FW
     TERM --- PROBE
     PROBE ---|"debug UART 接頭<br/>ttyAMA10, 115200 8N1"| GETTY
     SSHC -->|"乙太網路"| SSHD
-    STM ---|"UART on GPIO14/15<br/>ttyAMA0"| KM
-    NRF -.->|"BLE"| BZ
-    D -->|"MQTT"| MQ
+    IMU ---|"I2C"| STM
+    STM ---|"SPI0 + data-ready GPIO"| KM
+    OTA ---|"UART on GPIO14/15<br/>ttyAMA0：指令、簽章韌體"| STM
 
     classDef m0 fill:#dbeafe,stroke:#1d4ed8,color:#111
     classDef m1 fill:#fef3c7,stroke:#b45309,color:#111
     classDef m2 fill:#fde2e4,stroke:#be123c,color:#111
-    classDef m3 fill:#dcfce7,stroke:#15803d,color:#111
-    classDef m4 fill:#ede9fe,stroke:#6d28d9,color:#111
-    classDef m6 fill:#f3f4f6,stroke:#6b7280,color:#111,stroke-dasharray: 4 3
+    classDef m3 fill:#ede9fe,stroke:#6d28d9,color:#111
     class BR,TERM,SSHC,PROBE,FW,K,SYS,GETTY,SSHD m0
-    class STM m1
-    class KM m2
-    class D,MQ m3
-    class OTA m4
-    class NRF,BZ m6
+    class IMU,STM m1
+    class KM,APP m2
+    class OTA m3
 ```
 
 | 顏色 | 里程碑 | 內容 |
 |---|---|---|
 | 藍 | **M0（現在）** | 建置環境、開機、console、SSH |
-| 黃 | M1 | STM32 韌體與 UART 協定 |
-| 紅 | M2 | kernel module（serdev driver） |
-| 綠 | M3 | gateway daemon、MQTT |
-| 紫 | M4 | OTA 更新 |
-| 灰虛線 | M6 | nRF54L15 BLE 節點 |
+| 黃 | M1 | STM32 韌體：I2C 讀 IMU、SPI slave、通訊協定 |
+| 紅 | M2 | SPI IIO kernel driver（data-ready 中斷） |
+| 紫 | M3 | STM32 簽章 OTA（`ota-tool` 經 UART） |
+
+M4（PCIe／NVMe）、M5（Yocto＋整機 A/B）、M6（Camera）之後再補進圖裡。
 
 **M0 只負責藍色部分**：讓 Pi 5 能從我們自己建的映像開機，並且從 console 與 SSH 登入。後面每個里程碑都是在這個基礎上「往映像裡加東西」。
 
@@ -118,8 +110,8 @@ flowchart TB
 和 PC 或 Pi 4 不同的地方：
 
 - **Pi 5 沒有 `bootcode.bin`、`start*.elf`**。GPU firmware 的工作已經收進 EEPROM bootloader，所以 SD 卡的 boot 分割區比較單純：`config.txt`、`cmdline.txt`、kernel 映像、DTB、`overlays/`。
-- **M0 不用 U-Boot**。Pi 的 bootloader 本身就能直接載入 Linux kernel；U-Boot 留到 M4 需要 A/B 切換時再評估。
-- **Device Tree（DTB）** 是「這塊板子上有哪些硬體、接在哪裡」的描述檔。kernel 不會自己去猜硬體，而是讀 DTB。M2 會用 DT overlay 告訴 kernel：GPIO14/15 的 UART 上接了一個 STM32。
+- **M0 不用 U-Boot**。Pi 的 bootloader 本身就能直接載入 Linux kernel；U-Boot 留到 M5（Yocto＋整機 A/B）需要時再評估。
+- **Device Tree（DTB）** 是「這塊板子上有哪些硬體、接在哪裡」的描述檔。kernel 不會自己去猜硬體，而是讀 DTB。M2 會用 DT overlay 告訴 kernel：SPI0 上接了一個 STM32，data-ready 中斷接在哪支 GPIO。
 
 ## 3. Buildroot 建置流水線
 
@@ -150,8 +142,8 @@ flowchart LR
 |---|---|---|
 | `output/.config` | 完整設定（menuconfig 改的就是它） | 確認某個選項有沒有開 |
 | `output/build/<pkg>-<ver>/` | 每個 package 的原始碼與編譯過程；`.stamp_*` 檔記錄做到哪一步 | 某個 package 編譯失敗時 |
-| `output/host/` | 在 x86 主機上執行的工具，包含交叉編譯器（`aarch64-…-gcc`） | M1–M3 自己交叉編譯程式時 |
-| `output/staging/` | 給交叉編譯用的 sysroot：target 的標頭檔與函式庫（含 debug symbol）。實際上是 symlink，指向 `host/aarch64-buildroot-linux-gnu/sysroot` | 編譯 daemon、連結函式庫時 |
+| `output/host/` | 在 x86 主機上執行的工具，包含交叉編譯器（`aarch64-…-gcc`） | M1–M3 交叉編譯自己的 driver 與工具時 |
+| `output/staging/` | 給交叉編譯用的 sysroot：target 的標頭檔與函式庫（含 debug symbol）。實際上是 symlink，指向 `host/aarch64-buildroot-linux-gnu/sysroot` | 編譯自己的程式、連結函式庫時 |
 | `output/target/` | 「幾乎就是」板子上的根目錄，但擁有者、權限、device node 還沒處理 | 確認某個檔案有沒有被放進去 |
 | `output/images/` | 最終產物：`Image`、`*.dtb`、`rootfs.ext4`、`boot.vfat`、`sdcard.img` | 燒錄時 |
 
@@ -171,14 +163,14 @@ M0（現在）
 └──────────────┴──────────────────────────────────────┴──────────────────────┘
                  /dev/mmcblk0p1（開機後掛在 /boot）       /dev/mmcblk0p2（掛在 /）
 
-M4（預計，A/B 更新）
+M5（預計，Yocto＋A/B 更新）
 ┌──────┬─────────┬─────────────┬─────────────┬──────────────┐
 │ MBR  │ p1 boot │ p2 rootfs A │ p3 rootfs B │ p4 data      │
 └──────┴─────────┴─────────────┴─────────────┴──────────────┘
          一組正在用、一組給 OTA 寫入；data 存設定與日誌，更新時不覆蓋
 ```
 
-M0 先沿用上游的兩分割區配置。M4 才改成 A/B，那時候要整張卡重燒。
+M0 先沿用上游的兩分割區配置。M5 移到 Yocto 時才改成 A/B，那時候要整張卡重燒。
 
 ## 5. UART 分配
 
@@ -206,6 +198,6 @@ flowchart LR
 | UART | Linux 裝置 | 實體位置 | 用途 | 階段 |
 |---|---|---|---|---|
 | uart10 | `ttyAMA10` | 3-pin debug 接頭 | kernel console + login（`console=ttyAMA10,115200`） | M0 |
-| uart0 | `ttyAMA0` | GPIO14/15 | STM32 資料連線，由 M2 的 serdev driver 接管 | M1、M2 |
+| uart0 | `ttyAMA0` | GPIO14/15 | STM32 指令與韌體更新通道（感測資料改走 SPI0） | M1、M3 |
 
 **為什麼 console 不能放在 GPIO14/15？** console 會把 kernel log 和 login prompt 寫到 UART 上，STM32 會把這些當成亂碼收進去；反過來 STM32 的資料也會被 getty 當成有人在打字。所以 debug 用專屬接頭，GPIO14/15 整條留給 STM32。

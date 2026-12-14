@@ -8,7 +8,7 @@
 - 所以在你主機上直接執行 `busybox`，錯誤不是 `Exec format error`，而是 `Could not open '/lib/ld-linux-aarch64.so.1'`：qemu 啟動了，但在主機的 `/lib` 找不到 **aarch64 的動態連結器**。
 - 設定 `QEMU_LD_PREFIX=output-upstream/target`，讓 qemu 到 `target/` 裡找函式庫，busybox 就能在主機上真的跑起來（`uname -m` 會印出 `aarch64`）。
 - 沒裝 qemu-user-static 的機器上，結果才會是 `Exec format error`。**「x86 不能執行 aarch64 程式」在 CPU 層面永遠成立**，qemu 是在軟體層用模擬繞過去。
-- 用途：在主機上快速測試交叉編譯出來的程式（M3 的 daemon）。限制：比原生慢、碰不到 Pi 5 的真實硬體（UART、GPIO），最後仍要在板子上驗證。
+- 用途：在主機上快速測試交叉編譯出來的程式（例如 M3 的 `ota-tool`）。限制：比原生慢、碰不到 Pi 5 的真實硬體（UART、GPIO），最後仍要在板子上驗證。
 
 ## 為什麼
 
@@ -100,7 +100,7 @@ ls: unrecognized option '--version'       ← BusyBox 的 ls 比 GNU ls 精簡
 **用在哪幾課**
 
 - [M0 L2 純上游建置](../m0/l2-upstream-build/README.md)：在主機上執行 busybox
-- 之後：M3 在主機上先測 daemon 的邏輯，再上 Pi 5
+- 之後：M3 在主機上先測 `ota-tool` 的邏輯，再上 Pi 5
 
 **相關觀念**
 
