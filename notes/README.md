@@ -50,6 +50,7 @@ notes/
 | 2026-12-14 | inittab 哪幾行是 sysinit、哪幾行是 respawn？（Claude 代做） | [Init 系統](common/init-system.md)「上游 inittab 逐行」 | ✅ 1–12 sysinit、13–14 respawn、15–17 shutdown |
 | 2026-12-14 | 主機上直接執行 busybox 會出現什麼錯誤？（Claude 代做） | [binfmt_misc 與 qemu-user](common/binfmt-qemu-user.md) | ⚠️ Claude 更正：不是 Exec format error，主機有 qemu |
 | 2026-12-14 | 新的 daemon 取 S30 還是 S60？（Claude 代做） | [Init 系統](common/init-system.md)「靠檔名排順序」 | ✅ S60；檔名順序的限制 |
+| 2026-12-14 | dialout 是幹嘛用的？（L3 準備） | [tty 與 console](common/tty-and-console.md)「dialout」 | 解釋：serial port 的存取群組；對照 disk 群組 |
 | 2026-12-14 | BusyBox init 是什麼 init system？ | [BusyBox](common/busybox.md)、[Init 系統](common/init-system.md)「BusyBox init 怎麼運作」 | ✅ |
 | 2026-12-14 | **Claude 更正**：交叉編譯器叫 `aarch64-linux-gcc`，不是 `aarch64-buildroot-linux-gnu-gcc` | [交叉編譯](common/cross-compilation.md)、[output 目錄](common/buildroot-output-dirs.md) | 已更正筆記與講義 |
 | 2026-12-12 | **Claude 更正**：Buildroot 的 Pi 5 kernel 是 4K page，不是 16K | [MMU](common/mmu.md)「Page 大小」 | 已更正 `docs/m0-buildroot.md` |

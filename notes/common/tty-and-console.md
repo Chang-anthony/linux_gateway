@@ -63,6 +63,34 @@ tty1::respawn:/sbin/getty -L  tty1 0 vt100 # HDMI console
 
 L3 除錯時，這張表可以幫你判斷問題出在 kernel 參數還是 rootfs。
 
+### dialout：誰能打開 serial port
+
+> 來源：L3 準備時 Anthony 問「dialout 是幹嘛用的？」（2026-12-14）
+
+```mermaid
+flowchart LR
+    P["picocom（以 anthony 執行）"] -->|"open /dev/ttyACM0"| K{"kernel 檢查權限<br/>crw-rw---- root dialout"}
+    K -->|"你是 root？否<br/>你在 dialout 群組？否"| X["❌ Permission denied"]
+    K -->|"在 dialout 群組"| OK["✅ 可以讀寫 UART"]
+    U["udev：裝置出現時<br/>把群組設成 dialout"] -.-> K
+```
+
+一句話：**dialout 是「可以使用 serial port」的群組**，權限檢查跟一般檔案一模一樣。
+
+- **Linux 裡裝置也是檔案。** `/dev/ttyACM0` 有擁有者、群組、權限，和一般檔案一樣。`crw-rw----` 的意思：`c` 是字元裝置；擁有者 `root` 可讀寫；群組 `dialout` 可讀寫；其他人什麼都不行。picocom 打開它時，kernel 就照這三組權限檢查。
+- **是誰把群組設成 dialout？** 裝置插上時，udev 依規則設定權限。主機的 `/lib/udev/rules.d/50-udev-default.rules` 第 45 行：名字像 `tty[A-Z]*[0-9]`（`ttyACM0`、`ttyUSB0`、`ttyS0`）的裝置，群組都設成 `dialout`。
+- **名字的由來。** 以前 serial port 主要接數據機（modem），用它「撥號出去」（dial out）上網，而撥號要花電話費，所以系統管理員用這個群組控制誰能撥號。數據機早就沒人用了，名字留了下來，現在的意思就是「serial port 存取權」。STM32 的 ST-Link 虛擬序列埠、USB 轉 TTL 線，也都歸它管。
+- **為什麼加入後要重新登入？** 群組是在**登入時**決定、附在你的程序上的。已經在跑的 shell 不會知道你被加入了新群組，要重新登入，或用 `newgrp dialout` 開一個新 shell。
+- **為什麼不乾脆用 sudo？** 用 `sudo picocom` 可以開，但那樣整個終端機程式都以 root 執行，權限給得比需要的大很多。加入 dialout 只開放 serial port 這一類裝置。
+
+**對照：`disk` 群組。** 硬碟裝置也是同樣的設計：`/dev/nvme2n1` 是 `brw-rw---- root disk`（`b` 是區塊裝置）。這就是 `dd` 寫 SD 卡要 `sudo` 的原因。**不要**把自己加進 `disk` 群組：那等於不用密碼就能直接改寫整顆系統碟，和 root 幾乎沒有差別。dialout 的風險小得多，最多只能控制 serial 裝置。
+
+```text
+$ ls -l /dev/ttyS0 /dev/nvme2n1        # 2026-12-14 主機
+brw-rw---- 1 root disk    259,  0 … /dev/nvme2n1
+crw-rw---- 1 root dialout   4, 64 … /dev/ttyS0
+```
+
 ## 驗證
 
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
@@ -71,13 +99,15 @@ L3 除錯時，這張表可以幫你判斷問題出在 kernel 參數還是 rootf
 | 最後一個 `console=` 成為 `/dev/console` | L3 在 Pi 5 上 `cat /proc/consoles`：標有 `C`（preferred console）的是哪一個 | 待 L3 |
 | ttyAMA10 對應 Pi 5 的 debug 接頭 | L3 接 Debug Probe 看得到 kernel 訊息，且 `ls /dev/ttyAMA*` 有 ttyAMA10 | 待 L3 |
 | 主機上的 Debug Probe 是 `/dev/ttyACM0` | 插上 Debug Probe 前後各執行一次 `ls /dev/ttyACM*` | 待 L3 |
+| serial 裝置的群組是 dialout，Anthony 一開始不在裡面 | `ls -l /dev/ttyS0`、`groups` | ✅ 2026-12-14（Claude）：`root dialout`；groups 沒有 dialout |
+| 不在 dialout 時打不開 ttyACM0 | 加群組之前接上 Debug Probe 執行 `picocom -b 115200 /dev/ttyACM0` | 待 L3 |
 
 ## 相關
 
 **用在哪幾課**
 
 - [M0 L2 純上游建置](../m0/l2-upstream-build/README.md)：讀 `cmdline_5.txt`
-- 之後：M0 L3 用 picocom 接 console；M0 L4 設定 `BR2_TARGET_GENERIC_GETTY_PORT`；M0 L5 寫自己的 `cmdline.txt`；M1、M2 的 `ttyAMA0`
+- 之後：M0 L3 用 picocom 接 console、加入 dialout 群組；M0 L4 設定 `BR2_TARGET_GENERIC_GETTY_PORT`；M0 L5 寫自己的 `cmdline.txt`；M1、M2 的 `ttyAMA0`
 
 **相關觀念**
 
