@@ -56,6 +56,7 @@ flowchart LR
 | [`sdcard.img` 怎麼組出來](../../common/sdcard-image-assembly.md) | rpi-firmware 選項 → post-image.sh → genimage |
 | [tty 與 console](../../common/tty-and-console.md) | `ttyAMA10` 的名字拆解；console 與 getty 的差別 |
 | [BusyBox](../../common/busybox.md) | 一個執行檔用 symlink 扮演幾百個指令（課後提問） |
+| [fakeroot](../../common/fakeroot.md) | 打包時讓映像裡的擁有者變成 root（驗證 ②） |
 
 也用到：[交叉編譯](../../common/cross-compilation.md)（`aarch64-linux-gcc`、`file busybox`）、[MMU](../../common/mmu.md)（kernel 確認為 4K page）。
 
@@ -104,6 +105,15 @@ flowchart LR
 
 - 先要知道 **BusyBox** 是什麼：一個約 800 KB 的執行檔，透過 269 個 symlink 扮演 `ls`、`sh`、`mount`、`getty`、`init` 等指令，執行時看 `argv[0]`（被叫的名字）決定扮演誰。→ [BusyBox](../../common/busybox.md)
 - **BusyBox init** 就是其中的 init applet：一個精簡的 SysV 風格 init。它照著 `/etc/inittab` 先執行 sysinit 項目，再由 `/etc/init.d/rcS` 依檔名數字順序啟動 `S01…S50…` 腳本，最後用 `respawn` 開 getty；關機時 `rcK` 反向停止。→ [Init 系統](../../common/init-system.md)「BusyBox init 怎麼運作」
+
+**驗證 ②：`target/` 有 kernel 嗎？擁有者是誰？和 `THIS_IS_NOT_YOUR_ROOT_FILESYSTEM` 有什麼關係？** ✅ 方向對，流程要精確
+
+- 我的回答：`find` 沒有輸出。引用了警告檔的內容：Buildroot 不是以 root 執行，無法建立 device file、無法正確設定擁有者與權限，所以 target 不是正常的根目錄；要根目錄的話，就要啟用打包機制，把 image 打包到 SD 卡中？
+- 補充：
+  - `find` 沒有輸出 ✅，證明 kernel 不在 `target/`。UID 這題沒有回報數字，實際是 **1000**。
+  - 打包機制**已經啟用了**（上游 defconfig 的 `BR2_TARGET_ROOTFS_EXT2=y`），每次建置都會自動執行。修正擁有者是在「`target/` → `rootfs.ext4`」這一步，在 **fakeroot** 裡用 `chown -R 0:0`、`makedevs` 處理，再用 `mkfs.ext4` 寫成映像；燒錄時不會再修正任何東西。
+  - 完整的三步是：`target/` →（fakeroot + mkfs.ext4）→ `rootfs.ext4` →（genimage）→ `sdcard.img` →（dd，L3）→ SD 卡。
+  - 證據：`/etc/passwd` 在 `target/` 是 UID 1000，在 `rootfs.ext4` 裡是 `User: 0`。→ [fakeroot](../../common/fakeroot.md)
 
 ## 旁支
 

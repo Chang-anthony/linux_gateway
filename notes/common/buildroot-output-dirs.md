@@ -65,7 +65,7 @@ cannot create device files and set the permissions and ownership of
 files correctly in this directory …
 ```
 
-Buildroot 以你的帳號執行，不是 root，所以 `target/` 裡的檔案擁有者都是 `anthony`，也無法建立 device node。打包成 `rootfs.ext4` 時，Buildroot 在 fakeroot 環境裡把這些修正好。所以要用的一定是 `images/` 裡的映像，不是 `target/` 目錄。
+Buildroot 以你的帳號執行，不是 root，所以 `target/` 裡的檔案擁有者都是 `anthony`，也無法建立 device node。打包成 `rootfs.ext4` 時，Buildroot 在 fakeroot 環境裡把這些修正好（詳見 [fakeroot](fakeroot.md)）。所以要用的一定是 `images/` 裡的映像，不是 `target/` 目錄。
 
 ### 小發現：交叉編譯器的名字
 
@@ -76,8 +76,8 @@ Buildroot 以你的帳號執行，不是 root，所以 `target/` 裡的檔案擁
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
 |---|---|---|
 | staging 是 symlink | `ls -l output-upstream/staging` | ✅ 2026-12-14（Claude） |
-| target/ 裡沒有 kernel | `find output-upstream/target -name 'Image*' -o -name 'vmlinuz*'` 應該沒有輸出 | 待 Anthony |
-| target/ 的擁有者是你，不是 root | `ls -ln output-upstream/target/etc/passwd`：`-n` 顯示數字 UID，看是 1000 還是 0 | 待 Anthony |
+| target/ 裡沒有 kernel | `find output-upstream/target -name 'Image*' -o -name 'vmlinuz*'` 應該沒有輸出 | ✅ 2026-12-14（Anthony）：沒有輸出 |
+| target/ 的擁有者是你，不是 root | `ls -ln output-upstream/target/etc/passwd`：`-n` 顯示數字 UID，看是 1000 還是 0 | ✅ 2026-12-14（Claude）：1000；映像裡則是 0，見 [fakeroot](fakeroot.md) |
 | host/ 裡的工具是 x86 程式 | `file output-upstream/host/bin/genimage` | 待 Anthony |
 | 編譯器是 wrapper | `ls -l output-upstream/host/bin/aarch64-linux-gcc` | ✅ 2026-12-14（Claude） |
 

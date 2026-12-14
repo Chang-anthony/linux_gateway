@@ -21,7 +21,7 @@ notes/
 |---|---|---|---|
 | L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[rootfs](common/rootfs.md)、[MCU vs Linux 定址](common/mcu-vs-linux-boot-addressing.md)、[三層位址](common/virtual-vs-physical-address.md)、[MMU](common/mmu.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
 | L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md)、[make 目標與建置步驟](m0/l1-pin-buildroot/buildroot-make-targets.md) | 完成 |
-| L2 | [純上游建置](m0/l2-upstream-build/README.md) | 共同：[init 系統](common/init-system.md)、[output 目錄](common/buildroot-output-dirs.md)、[sdcard.img 組裝](common/sdcard-image-assembly.md)、[tty 與 console](common/tty-and-console.md)、[BusyBox](common/busybox.md) | 完成 |
+| L2 | [純上游建置](m0/l2-upstream-build/README.md) | 共同：[init 系統](common/init-system.md)、[output 目錄](common/buildroot-output-dirs.md)、[sdcard.img 組裝](common/sdcard-image-assembly.md)、[tty 與 console](common/tty-and-console.md)、[BusyBox](common/busybox.md)、[fakeroot](common/fakeroot.md) | 完成 |
 | L3 | 燒錄與第一次開機 | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)（先寫好的） | 下一課 |
 | L4 | br2-external 與 defconfig | | |
 | L5 | Board 檔案 | | |
@@ -43,6 +43,7 @@ notes/
 | 2026-12-14 | STM32 寫位址 0 為什麼 HardFault？Linux 為什麼不會影響別的程式？ | [MMU](common/mmu.md)「寫到位址 0 會怎樣」 | ⚠️ 兩邊的原因都已修正 |
 | 2026-12-14 | `grep CONFIG_FILE\|CMDLINE_FILE` 的結果是什麼意思？ | [sdcard.img 組裝](common/sdcard-image-assembly.md) | ✅ |
 | 2026-12-14 | tty 代表什麼？ | [tty 與 console](common/tty-and-console.md) | ✅ |
+| 2026-12-14 | target/ 不是正常的根目錄，要打包才能用？ | [fakeroot](common/fakeroot.md) | ✅ 方向對，補上三步流程 |
 | 2026-12-14 | BusyBox init 是什麼 init system？ | [BusyBox](common/busybox.md)、[Init 系統](common/init-system.md)「BusyBox init 怎麼運作」 | ✅ |
 | 2026-12-14 | **Claude 更正**：交叉編譯器叫 `aarch64-linux-gcc`，不是 `aarch64-buildroot-linux-gnu-gcc` | [交叉編譯](common/cross-compilation.md)、[output 目錄](common/buildroot-output-dirs.md) | 已更正筆記與講義 |
 | 2026-12-12 | **Claude 更正**：Buildroot 的 Pi 5 kernel 是 4K page，不是 16K | [MMU](common/mmu.md)「Page 大小」 | 已更正 `docs/m0-buildroot.md` |
@@ -57,6 +58,7 @@ notes/
 | [Linux 的三層位址](common/virtual-vs-physical-address.md) | 虛擬記憶體、實體記憶體、儲存區塊：誰管、看得到嗎、改得到嗎 | M0 L0、L2；M2、M3 |
 | [Init 系統](common/init-system.md) | kernel 交棒後的第一個程式（PID 1）；上游 BusyBox init，我們用 systemd | M0 L2、L3、L4；M3 |
 | [BusyBox](common/busybox.md) | 一個約 800 KB 的執行檔，用 symlink 和 argv[0] 扮演幾百個指令，包括 init | M0 L2、L3、L4 |
+| [fakeroot](common/fakeroot.md) | 不是 root 也能做出擁有者是 root 的映像；修正發生在打包 rootfs.ext4 時 | M0 L2、L5；M5 |
 | [Buildroot 的 output 目錄](common/buildroot-output-dirs.md) | host 在主機跑、target 是 rootfs 內容、kernel 在 images | M0 L2、L4、L5；M3 |
 | [`sdcard.img` 怎麼組出來](common/sdcard-image-assembly.md) | rpi-firmware 選項 → post-image.sh → genimage.cfg → genimage | M0 L2、L5；M4 |
 | [tty 與 console](common/tty-and-console.md) | `ttyAMA10` 的名字拆解；console 是 kernel 輸出，getty 是登入程式 | M0 L2、L3、L4、L5；M1、M2 |

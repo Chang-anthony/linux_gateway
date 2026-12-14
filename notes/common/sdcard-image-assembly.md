@@ -135,6 +135,7 @@ Pi 5 的 EEPROM bootloader 只認得 FAT 檔案系統，所以 firmware 要讀�
 - [Pi 5 的開機鏈](pi5-boot-chain.md)：boot 分割區裡的檔案在開機時誰讀
 - [MCU 用位址，Linux 用名字](mcu-vs-linux-boot-addressing.md)：分割表才是記錄分割區起點的地方
 - [Buildroot 的 output 目錄](buildroot-output-dirs.md)
+- [fakeroot](fakeroot.md)：`rootfs.ext4` 是怎麼從 `target/` 打包出來的
 
 **文件**
 
