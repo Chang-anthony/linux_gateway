@@ -17,7 +17,7 @@
 | [L0](#l0嵌入式-linux-的全貌) | 嵌入式 Linux 的全貌 | — | 30 分鐘閱讀 | [L0 筆記](../notes/m0/l0-big-picture/README.md) |
 | [L1](#l1host-環境與固定-buildroot-版本) | Host 環境與固定 Buildroot 版本 | 步驟 1–2 | 20 分鐘 | [L1 筆記](../notes/m0/l1-pin-buildroot/README.md) |
 | [L2](#l2先建一次純上游映像) | 先建一次純上游映像 | 步驟 3 | 1 小時（多數在等） | [L2 筆記](../notes/m0/l2-upstream-build/README.md) |
-| [L3](#l3燒錄與第一次開機) | 燒錄與第一次開機 | 步驟 3、8、9 | 45 分鐘 |  |
+| [L3](#l3燒錄與第一次開機) | 燒錄與第一次開機 | 步驟 3、8、9 | 45 分鐘 | [L3 筆記](../notes/m0/l3-flash-first-boot/README.md) |
 | [L4](#l4br2-external-與自己的-defconfig) | br2-external 與自己的 defconfig | 步驟 4–5 | 1 小時 |  |
 | [L5](#l5board-檔案overlaypost-buildpost-image) | Board 檔案：overlay、post-build、post-image | 步驟 6 | 1.5 小時 |  |
 | [L6](#l6一條-make燒錄驗收) | 一條 make、燒錄、驗收 | 步驟 7–9 | 1.5 小時 |  |
@@ -326,11 +326,13 @@ du -sh output-upstream/*/
 
 ## L3：燒錄與第一次開機
 
+> 課程筆記：[notes/m0/l3-flash-first-boot](../notes/m0/l3-flash-first-boot/README.md)
+
 ### 觀念
 
 **1. 燒錄是把整個磁碟映像寫進 SD 卡。** `dd` 不認檔案系統，它就是把 `sdcard.img` 的每個位元組依序寫到 `/dev/sdX`：MBR、boot 分割區、rootfs 分割區，原封不動。寫錯裝置就會把那顆磁碟整個蓋掉，無法還原。
 
-你的主機有**三顆 NVMe 硬碟**（`nvme0n1`、`nvme1n1`、`nvme2n1`，其中 `nvme2n1` 是系統碟），所以這件事不是理論。每次燒錄都要：
+你的主機有**三顆 NVMe 硬碟**，所以這件事不是理論。而且它們的名字**會變**：2026-12-14 系統碟（KINGSTON）叫 `nvme2n1`，2026-12-16 重開機後變成 `nvme1n1`。所以要靠**型號、容量、掛載點**認出哪顆是哪顆，不能背名字。每次燒錄都要：
 
 1. 插卡前 `lsblk` 一次，插卡後再 `lsblk` 一次，**多出來的那個**才是 SD 卡。
 2. 確認容量和 SD 卡相符、`RM`（removable）是 1、`TRAN`（傳輸介面）是 `usb`。
@@ -420,16 +422,21 @@ lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS /dev/sdX   # 把 sdX 換成多出來
 | `-o NAME,SIZE,RM,TRAN,MODEL` | 只顯示這幾欄：名稱、容量、是否可移除、傳輸介面、型號 |
 | 第三行 `FSTYPE,LABEL,MOUNTPOINTS` | 看那張卡上現有的分割區：檔案系統類型、標籤、有沒有被掛載 |
 
-**為什麼要打兩次：** 只看一次，你得靠「看起來像」判斷；前後比對，多出來的那一行就是 SD 卡，不用猜。你現在插卡前的樣子是這三顆，**這三個名字都不能當成燒錄目標**：
+**為什麼要打兩次：** 只看一次，你得靠「看起來像」判斷；前後比對，**有變化的那一行**就是 SD 卡，不用猜。你 2026-12-16 實際的結果（讀卡機先插著、卡片後插）：
 
 ```text
+# 插卡前
 NAME      SIZE RM TRAN MODEL
-nvme2n1 953.9G  0 nvme KINGSTON SKC3000S1024G     ← 系統碟（/ 和 /boot/efi 在這）
-nvme1n1 931.5G  0 nvme WDC WDS100T2B0C-00PXH0
+sda         0B  1 usb  DDR225A Reader             ← 讀卡機在，但沒有卡：容量 0B
+nvme1n1 953.9G  0 nvme KINGSTON SKC3000S1024G     ← 系統碟（/ 和 /boot/efi 在這）
+nvme2n1 931.5G  0 nvme WDC WDS100T2B0C-00PXH0
 nvme0n1 931.5G  0 nvme CT1000P510SSD8
+
+# 插卡後
+sda     238.3G  1 usb  DDR225A Reader             ← 只有這行變了：256 GB 的卡
 ```
 
-插卡後應該多出一行像 `sda  29.7G  1 usb  …`：容量接近卡片標示（32 GB 的卡會顯示約 29.7G，因為 lsblk 用 GiB），`RM` 是 1，`TRAN` 是 `usb`。如果讀卡機是筆電內建的，會是 `mmcblk0`、`TRAN` 空白，後面指令的 `/dev/sdX` 都換成 `/dev/mmcblk0`。
+USB 讀卡機即使沒插卡，也會先佔一個 `sdX`，容量顯示 `0B`；插卡後容量才出現。如果讀卡機和卡一起插，就會是「多出一行」。容量會比卡片標示小一點（256 GB 的卡顯示 238.3G），因為卡片廠商用 10 進位（1 GB = 10⁹ bytes），lsblk 用 2 進位（1 GiB = 2³⁰ bytes）。`RM` 是 1、`TRAN` 是 `usb`。三顆 nvme 的名字都不能當成燒錄目標，而且如上面所說，它們的編號會在重開機後互換。如果讀卡機是筆電內建的，會是 `mmcblk0`、`TRAN` 空白，後面指令的 `/dev/sdX` 都換成 `/dev/mmcblk0`。
 
 **之後的指令都用變數，避免打錯字：**
 

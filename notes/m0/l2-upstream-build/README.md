@@ -1,7 +1,7 @@
 # M0 L2：先建一次純上游映像
 
 > 狀態：建置完成、閱讀完成、自我檢查已批改（2026-12-14）。講義：[docs/m0-guide.md L2](../../../docs/m0-guide.md#l2先建一次純上游映像)。
-> 上一課：[L1 固定 Buildroot 版本](../l1-pin-buildroot/README.md)　下一課：L3 燒錄與第一次開機（尚未上課）
+> 上一課：[L1 固定 Buildroot 版本](../l1-pin-buildroot/README.md)　下一課：[L3 燒錄與第一次開機](../l3-flash-first-boot/README.md)
 
 ## 這課做了什麼
 

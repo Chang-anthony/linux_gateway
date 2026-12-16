@@ -55,11 +55,48 @@ mmcblk0      29.7G
 
 `TRAN` 欄顯示 `usb` 是另一個確認讀卡機的好依據。
 
+### 不只 sdX，nvme 的編號也會變
+
+> 2026-12-16 L3 實測。**Claude 更正**：2026-12-14 Claude 把「系統碟是 `nvme2n1`」寫進講義，兩天後重開機就變成 `nvme1n1` 了。
+
+```text
+2026-12-14                          2026-12-16（重開機後）
+nvme2n1  KINGSTON  /、/boot/efi     nvme1n1  KINGSTON  /、/boot/efi
+nvme1n1  WDC                        nvme2n1  WDC       (NTFS「Game」)
+nvme0n1  Crucial                    nvme0n1  Crucial
+```
+
+```mermaid
+flowchart LR
+    B["開機"] --> P["kernel 平行偵測<br/>三個 NVMe 控制器"]
+    P -->|"誰先完成初始化"| N["依完成順序給編號<br/>nvme0、nvme1、nvme2"]
+    N --> X["名字可能每次不同"]
+    U["udev"] --> ID["/dev/disk/by-id/<br/>型號＋序號，永遠一樣"]
+```
+
+kernel 給的名字反映「這次開機誰先被偵測到」，不代表是哪一顆硬碟；要認出硬碟，看型號和序號。
+
+NVMe 的編號和 `sdX` 一樣，是 kernel 在開機時依偵測完成的先後順序分配的。現代 kernel 會**平行**初始化多個控制器，誰先準備好誰就拿到比較小的號碼，所以順序可能因為一點時間差就互換。系統本身不受影響，因為 `/etc/fstab` 用 UUID 找檔案系統，不用名字。
+
+所以認硬碟要用不會變的資訊：
+
+- **型號與容量**：`lsblk` 的 `MODEL`、`SIZE` 欄。
+- **掛載點**：有掛 `/` 的就是系統碟。
+- **`/dev/disk/by-id/`**：udev 用「型號＋序號」建立的 symlink，指向這次開機的 kernel 名字：
+
+```text
+$ ls -l /dev/disk/by-id/ | grep -E 'usb|KINGSTON'
+nvme-KINGSTON_SKC3000S1024G_50026B768647B0F3 -> ../../nvme1n1
+usb-TCELL_DDR225A_Reader_000000000001-0:0 -> ../../sda
+```
+
+`dd of=/dev/disk/by-id/usb-TCELL_DDR225A_Reader_…` 寫的永遠是讀卡機，不會因為重開機寫到別顆。代價是名字很長，所以講義仍用 `lsblk` 比對再存進 `SD=` 變數；兩種方法的目的都一樣：**每次燒錄前重新確認，不靠記憶。**
+
 ## 相關
 
 **用在哪幾課**
 
-- M0 L3 燒錄：用 `lsblk` 找出讀卡機上的 `/dev/sdX`（課程筆記待 L3 上課時建立）
+- [M0 L3 燒錄與第一次開機](../m0/l3-flash-first-boot/README.md)：用 `lsblk` 找出讀卡機上的 `/dev/sda`；發現 nvme 編號會變
 - M0 L5 寫 `cmdline.txt` 的 `root=/dev/mmcblk0p2`
 - M0 L6 每次重新燒錄
 

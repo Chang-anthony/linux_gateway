@@ -1,0 +1,62 @@
+# M0 L3：燒錄與第一次開機
+
+> 狀態：進行中（2026-12-16，做到 ② 找出 SD 卡）。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
+> 上一課：[L2 純上游建置](../l2-upstream-build/README.md)　下一課：L4 br2-external 與自己的 defconfig（尚未上課）
+
+## 這課做了什麼
+
+- ① 把 `anthony` 加入 `dialout` 群組並重新開機：2026-12-16 `groups` 已有 `dialout`。
+- ② 插卡前後各跑一次 `lsblk`，確認 SD 卡是 **`/dev/sda`**：TCELL DDR225A USB 讀卡機，256 GB 的卡（顯示 238.3G）。卡上原本是 Ubuntu 的 Raspberry Pi 映像（`system-boot` vfat 512M、`writable` ext4 2.9G），兩個分割區都被自動掛載到 `/media/anthony/`。
+- 下一步：③ 卸載、④ `dd`（Anthony 決定）。
+
+## 這課學到什麼
+
+```mermaid
+flowchart LR
+    subgraph host["主機"]
+        IMG["sdcard.img<br/>152 MiB"] -->|"dd（④）"| SDA["/dev/sda<br/>USB 讀卡機"]
+    end
+    SDA -->|"把卡插到 Pi 5"| MMC["/dev/mmcblk0<br/>Pi 5 的 SD 控制器"]
+    MMC --> BOOT["bootloader → kernel → init"]
+    PROBE["Debug Probe<br/>/dev/ttyACM0（dialout）"] <-->|"UART 115200"| BOOT
+```
+
+同一張卡在主機上叫 `sda`、在 Pi 5 上叫 `mmcblk0`；console 走另一條線，經 Debug Probe 回到主機。
+
+- **燒錄目標要每次重新確認。** 主機上的磁碟名字是 kernel 依偵測順序給的，連 nvme 的編號都會在重開機後互換（見旁支的 Claude 更正）。
+- **比對「前後差異」比「看起來像」可靠。** 讀卡機先插著時，沒有卡是 `sda 0B`，插卡後變 `238.3G`：變化的那一行就是卡。
+- **serial port 要 dialout 群組才能開。** 權限檢查和一般檔案一樣，群組在登入時才生效。
+
+## 指令解說
+
+| 指令 | 意思 | 為什麼要打 |
+|---|---|---|
+| `groups` | 列出目前登入階段的群組 | 確認 `dialout` 已生效 |
+| `sudo usermod -aG dialout $USER` | 把自己**加入**（`-a`）補充群組 dialout | 讓 picocom 能開 `/dev/ttyACM0`，不必用 sudo |
+| `lsblk -d -e7 -o NAME,SIZE,RM,TRAN,MODEL` | 只列整顆碟（`-d`）、排除 loop（`-e7`），顯示名稱、容量、可移除、介面、型號 | 插卡前後各一次，找出變化的那一行 |
+
+詳細拆解見講義 L3 ①②。
+
+## 觀念筆記
+
+| 觀念 | 一句話 |
+|---|---|
+| [SD 卡裝置名稱](../../common/sd-card-device-names.md) | 主機上 `sdX`、Pi 5 上 `mmcblk0`；名字依偵測順序分配，nvme 也會變 |
+| [tty 與 console](../../common/tty-and-console.md) | `ttyAMA10` 是 console；dialout 群組決定誰能開 serial port |
+| [Pi 5 的開機鏈](../../common/pi5-boot-chain.md) | 開機 log 每一段對應哪個階段（⑧ 開機時對照） |
+| [Exit status](../../common/exit-status.md) | ⑤ `cmp … && echo 一致` |
+
+## 自我檢查問答
+
+（L3 完成後填寫）
+
+## 課後提問
+
+**dialout 是幹嘛用的？**（2026-12-14，L3 準備時）
+
+- dialout 是「可以使用 serial port」的群組。`/dev/ttyACM0` 的權限是 `crw-rw---- root dialout`，udev 在裝置出現時依規則設定群組。名字來自以前用 serial port 接數據機撥號（dial out）。
+- 對照 `disk` 群組：硬碟是 `root disk`，所以 `dd` 要 sudo；不要加入 disk 群組，那等於能直接改寫系統碟。→ [tty 與 console](../../common/tty-and-console.md)「dialout」
+
+## 旁支
+
+- **Claude 的更正（2026-12-16）**：講義 L3 原本寫「`nvme2n1` 是系統碟」（2026-12-14 查的）。2026-12-16 重開機後，系統碟 KINGSTON 變成 **`nvme1n1`**，WDC 變成 `nvme2n1`。NVMe 控制器是平行初始化的，編號依完成順序分配。已更正講義，並在 [SD 卡裝置名稱](../../common/sd-card-device-names.md) 加上「nvme 的編號也會變」與 `/dev/disk/by-id/`。
