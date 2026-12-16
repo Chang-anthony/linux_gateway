@@ -52,6 +52,7 @@ notes/
 | 2026-12-14 | 新的 daemon 取 S30 還是 S60？（Claude 代做） | [Init 系統](common/init-system.md)「靠檔名排順序」 | ✅ S60；檔名順序的限制 |
 | 2026-12-14 | dialout 是幹嘛用的？（L3 準備） | [tty 與 console](common/tty-and-console.md)「dialout」 | 解釋：serial port 的存取群組；對照 disk 群組 |
 | 2026-12-16 | **Claude 更正**：系統碟不一定是 `nvme2n1`，重開機後變 `nvme1n1` | [SD 卡裝置名稱](common/sd-card-device-names.md)「nvme 的編號也會變」 | 已更正講義 L3 |
+| 2026-12-16 | ARM 開機不是通常從實體 0x00000000 開始嗎？ | [MCU 用位址，Linux 用名字](common/mcu-vs-linux-boot-addressing.md)「ARM 一定從實體位址 0x0 開機嗎？」 | ⚠️ Cortex-M 是；Cortex-A 由 RVBAR 決定；Pi 5 的 0x0 放 BL31；log 的 CPU 0x0 是編號 |
 | 2026-12-14 | BusyBox init 是什麼 init system？ | [BusyBox](common/busybox.md)、[Init 系統](common/init-system.md)「BusyBox init 怎麼運作」 | ✅ |
 | 2026-12-14 | **Claude 更正**：交叉編譯器叫 `aarch64-linux-gcc`，不是 `aarch64-buildroot-linux-gnu-gcc` | [交叉編譯](common/cross-compilation.md)、[output 目錄](common/buildroot-output-dirs.md) | 已更正筆記與講義 |
 | 2026-12-12 | **Claude 更正**：Buildroot 的 Pi 5 kernel 是 4K page，不是 16K | [MMU](common/mmu.md)「Page 大小」 | 已更正 `docs/m0-buildroot.md` |

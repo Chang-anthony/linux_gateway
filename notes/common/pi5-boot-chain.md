@@ -44,6 +44,8 @@ flowchart TB
 | Kernel | SD 卡 p1 | 我們建置 | 初始化全部驅動，依 `root=` 掛載 rootfs，執行 init |
 | init（systemd） | SD 卡 p2 | 我們建置 | 啟動服務 |
 
+**表上沒畫出的一段：BL31。** L3 的開機 log 顯示，EEPROM bootloader 和 kernel 之間還有 ARM Trusted Firmware 的 BL31（`NOTICE: BL31: v2.6`）。firmware 把它放在 DRAM 實體 0x0，Cortex-A76 放開後先執行它，再降到 EL2 跳到 kernel。詳見 [MCU 用位址，Linux 用名字](mcu-vs-linux-boot-addressing.md)「ARM 一定從實體位址 0x0 開機嗎？」
+
 BootROM 越小越好：它無法修正，有 bug 就是整批晶片的 bug。所以把複雜的事（DRAM 初始化、FAT 檔案系統、USB、網路開機）放在可以更新的 EEPROM 裡。這也是為什麼「EEPROM 版本太舊開不了新 kernel」可以透過更新 EEPROM 解決。
 
 **跟前幾代 Pi 比較：** 這些設計是一代一代把東西往 EEPROM 搬的結果。

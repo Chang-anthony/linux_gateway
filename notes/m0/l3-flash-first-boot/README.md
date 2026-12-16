@@ -105,6 +105,13 @@ flowchart LR
 - dialout 是「可以使用 serial port」的群組。`/dev/ttyACM0` 的權限是 `crw-rw---- root dialout`，udev 在裝置出現時依規則設定群組。名字來自以前用 serial port 接數據機撥號（dial out）。
 - 對照 `disk` 群組：硬碟是 `root disk`，所以 `dd` 要 sudo；不要加入 disk 群組，那等於能直接改寫系統碟。→ [tty 與 console](../../common/tty-and-console.md)「dialout」
 
+**ARM 架構開機不是通常都從實體 0x00000000 開始嗎？**（2026-12-16，讀開機 log 時）⚠️ 一半對
+
+- 對的部分：**Cortex-M（STM32）** 是架構規定從 0x0 讀 vector table（初始 SP、reset handler），STM32 再用 BOOT0／BOOT1 把 0x0 對應到 flash `0x08000000`。Pi 5 的 A76 也剛好從 DRAM 實體 0x0 開始，因為 firmware 把 BL31 放在那裡（log：`atf@0` 保留 0x0–0x7ffff）。
+- 不精確的部分：**Cortex-A 的 reset 位址不是架構固定的**，是 `RVBAR`，由 SoC 廠決定。而且 Pi 5 的 A76 不是第一個跑的，BootROM、EEPROM bootloader 先跑完才放開它。
+- log 裡 `Booting Linux on physical CPU 0x0` 的 `0x0` 是 **CPU 編號**，不是位址。
+- → [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md)「ARM 一定從實體位址 0x0 開機嗎？」
+
 ## 旁支
 
 - **`-v8-16k` 的陷阱（2026-12-16）**：`uname` 顯示 `6.12.61-v8-16k`，但 kernel `.config` 是 `CONFIG_ARM64_4K_PAGES=y`。`-v8-16k` 是 `bcm2712_defconfig` 的 `CONFIG_LOCALVERSION`，Buildroot 的 4K fragment 沒有改它。板上確認：`grep KernelPageSize /proc/self/smaps | head -1`（待 Anthony 執行）。→ [MMU](../../common/mmu.md)「Page 大小」

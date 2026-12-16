@@ -83,6 +83,45 @@ L2 建完後，在主機上：
 
 M1 寫 STM32 韌體時，再對照 linker script 的 `MEMORY` 區塊，就能看到 MCU 那一側的位址是怎麼寫死的。
 
+### ARM 一定從實體位址 0x0 開機嗎？
+
+> 來源：M0 L3 讀開機 log 時 Anthony 問（2026-12-16）。
+
+**答案：MCU（Cortex-M）是，Cortex-A 不一定。Pi 5 剛好也從 0x0 開始，但原因和 MCU 不同。**
+
+```mermaid
+flowchart TB
+    subgraph M["Cortex-M（STM32F4）"]
+        direction TB
+        M1["上電"] --> M2["硬體從 0x00000000 讀兩個字<br/>[0x0] 初始 SP、[0x4] reset handler"]
+        M2 --> M3["0x0 其實是別名<br/>BOOT0/BOOT1 決定對應到<br/>flash 0x08000000、system memory 或 SRAM"]
+    end
+    subgraph A["Cortex-A76（Pi 5）"]
+        direction TB
+        A1["上電：A76 先不跑<br/>BootROM、EEPROM bootloader 先跑"] --> A2["firmware 把 BL31（armstub）<br/>放到 DRAM 實體 0x0"]
+        A2 --> A3["放開 A76：從 reset 位址開始<br/>RVBAR，由 SoC 設計決定"]
+        A3 --> A4["BL31 在 EL3 執行<br/>降到 EL2，跳到 kernel Image"]
+    end
+```
+
+MCU 的「從 0x0 開始」是**架構規定**；Cortex-A 的起點是**晶片廠決定**的，Pi 5 的 firmware 再把要跑的程式放到那裡。
+
+- **Cortex-M 是架構規定的。** ARMv7-M 規定 reset 時，硬體從 vector table 讀初始 stack pointer（位址 0x0）和 reset handler（位址 0x4）。vector table 預設在 0x0。STM32 再用 BOOT0／BOOT1 腳位決定 0x0 是哪一塊記憶體的**別名**：正常開機時對應到 flash `0x08000000`，所以你的程式其實放在 0x08000000，只是也能從 0x0 讀到。
+- **Cortex-A（AArch64）不是固定的。** 架構只說 reset 後 PC 等於 `RVBAR_EL3`（Reset Vector Base Address Register）的值，而這個值是**實作定義**的：Cortex-A76 有一組 `RVBARADDR` 輸入訊號，由 SoC 廠在設計晶片時接死。所以不同的 Cortex-A 晶片，起點可能不同。
+- **Pi 5 的 Cortex-A76 根本不是第一個跑的。** 上電時先跑的是 BootROM 和 EEPROM bootloader（log 裡的 `RPi: BOOTSYS`、`RPi: BOOTLOADER`），它們初始化 DRAM、讀 SD 卡、把檔案載入記憶體，最後才放開 A76。這兩段跑在哪顆處理器上（推測是 VideoCore），**待驗證**。
+- **Pi 5 的 0x0 放的是 BL31，不是 kernel。** firmware 把 ARM Trusted Firmware 的 BL31（也叫 armstub）放在 DRAM 的實體 0x0。A76 放開後先執行它，在最高權限 EL3 設定好安全相關的東西，再降到 EL2 跳去 kernel。證據在你的 log 裡：
+
+```text
+NOTICE:  BL31: v2.6(release):v2.6-239-g2a9ede0bd                                  ← BL31 在 kernel 之前執行
+[0.000000] OF: reserved mem: 0x0000000000000000..0x000000000007ffff (512 KiB) nomap non-reusable atf@0
+                                                                                   ← 0x0 起 512 KiB 保留給 ATF，kernel 不能用
+[0.002647] CPU: All CPU(s) started at EL2                                          ← BL31 把 CPU 交給 kernel 時在 EL2
+```
+
+**容易誤會的一行：** `Booting Linux on physical CPU 0x0000000000 [0x414fd0b1]` 的 `0x0` **不是位址**，是 CPU 編號（從 `MPIDR` 暫存器讀出的「第 0 顆核心」）。後面的 `0x414fd0b1` 是 `MIDR`（CPU 型號暫存器）：`0x41` = ARM 公司，`0xd0b` = Cortex-A76。
+
+**和這份筆記主題的關係：** 不管哪一種，「從固定位址開始」都只發生在最前面那一小段。MCU 從 0x0 一路跑到 `main()` 都靠位址；Pi 5 在 BL31 跳到 kernel 之後，kernel 開啟 MMU，之後全部用虛擬位址，找檔案靠名字（[三層位址](virtual-vs-physical-address.md)）。
+
 ## 相關
 
 **用在哪幾課**
