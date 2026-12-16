@@ -96,7 +96,44 @@ flowchart LR
 
 ## 自我檢查問答
 
-（L3 完成後填寫）
+（2026-12-16 第一輪批改；第 2 題待回答、第 3 題待確認）
+
+**1. 怎麼確定 `/dev/sdX` 是 SD 卡而不是硬碟？至少兩個依據。** ⚠️ 方向對，依據要更精確
+
+- 我的回答：它會顯示不同 label 和多的空間大小。
+- 補充：
+  - 「空間大小」✅：238.3G 對得上 256 GB 的卡，和三顆 nvme（931.5G、953.9G）明顯不同。
+  - 「label」只能當輔助：`lsblk -d` 那兩次根本沒顯示 label；卡上的 `system-boot`、`writable` 是舊 Ubuntu 留下的，換一張空白卡就沒有了。
+  - 更可靠的依據：① **插卡前後比對**，只有 `sda` 從 `0B` 變成 `238.3G`；② `RM` 是 1（可移除）、`TRAN` 是 `usb`，nvme 都是 0、`nvme`；③ `MODEL` 是讀卡機 `DDR225A Reader`；④ 沒有掛載 `/` 或 `/boot/efi`。→ [SD 卡裝置名稱](../../common/sd-card-device-names.md)
+
+**2. 為什麼寫 `/dev/sdX` 而不是 `/dev/sdX1`？** 待回答
+
+- 我的回答：（空白）
+- 提示：log 裡 bootloader 印出 `MBR: 0x00000001, 65536 type: 0x0c`。MBR 在整張卡的哪裡？`sdcard.img` 裡有沒有 MBR？如果寫到 `sdX1`，那份 MBR 會落在卡片的哪個位置？
+
+**3. 從 log 指出 bootloader 結束、kernel 開始、rootfs 掛上、init 開始的行。** ⚠️ 前兩個對，後兩個要確認
+
+- 我的回答：78 行 bootloader 結束，82 行 kernel 開始，414 行 init 開始（原文寫「414 開始 kernal」）。
+- 補充：
+  - 78 ✅：bootloader 的最後一行 `dt-match: compatible: brcm,bcm2712 …`。精確地說，79–81 行還有 BL31（ARM Trusted Firmware）的兩行 `NOTICE: BL31`，它不屬於 bootloader 也不屬於 kernel。
+  - 82 ✅：`Booting Linux on physical CPU 0x0`。
+  - rootfs 掛上沒有回答：是 `EXT4-fs (mmcblk0p2): mounted filesystem … ro` 和 `VFS: Mounted root (ext4 filesystem) readonly`（Claude 數的是第 408–409 行附近）。
+  - init 開始的那行是 `Run /sbin/init as init process`。Claude 數的位置大約是 410–414 行（中間可能有 `devtmpfs: mounted`、`Freeing unused kernel memory` 幾行）；如果你的 414 就是這行 ✅。`l3-boot.log` 已經不在 repo 目錄，無法再對行號，待確認。
+
+**4. `/proc/cmdline` 和 SD 卡上的 `cmdline.txt` 一樣嗎？不一樣的部分是誰加的？** ❌
+
+- 我的回答：defconfig 多新增的？
+- 訂正：不是 defconfig。卡上的 `cmdline.txt` 只有 `root=/dev/mmcblk0p2 rootwait console=tty1 console=ttyAMA10,115200`，L2 已經驗證過它和 `cmdline_5.txt` 一模一樣；在 `output-upstream/images/` 裡 `grep coherent_pool` 也找不到。前面那一段 `reboot=w coherent_pool=1M 8250.nr_uarts=1 … smsc95xx.macaddr=xx:xx:xx:xx:xx:xx vc_mem.mem_base=0x3fc00000 …` 是**開機時 Pi 的 firmware（EEPROM bootloader）加上去的**。
+- 最明顯的證據：裡面有 `smsc95xx.macaddr=xx:xx:xx:xx:xx:xx`，這是**這一塊** Pi 5 的 MAC 位址。建置時 Buildroot 根本不知道你會把卡插到哪一塊板子上，不可能把它寫進映像。
+- 流程：firmware 讀 `cmdline.txt` → 在前面加上自己的參數 → 寫進 device tree 的 `/chosen/bootargs` → kernel 從 device tree 讀出來。每個參數各自的用途，待驗證（查 Raspberry Pi 文件）。
+
+**5. 基準線成功之後，`output-upstream/` 還需要留著嗎？** ⚠️ 結論可以，理由要修正
+
+- 我的回答：可以不用，之後再 build 可以直接讀 cache？
+- 補充：
+  - 可以刪 ✅，它有 4.6 GB，任務（證明硬體、線材、工具鏈都沒問題）已經完成。
+  - 但「直接讀 cache」只對一半：會被重用的是 `~/.cache/buildroot/dl/`（612 MB 的**原始碼壓縮檔**，含 Bootlin toolchain），所以 L4 不必重新下載。**編譯不會被重用**：L4 用新的 `output/` 時，kernel 和每個 package 都要重新編譯，因為我們還沒開 ccache。
+  - 建議：留到 L4 做完再刪。L4 要拿自己的 `.config` 和上游比（`diff`），也可以比映像大小。或者先把 `output-upstream/.config` 複製出來，再刪整個目錄。
 
 ## 課後提問
 
