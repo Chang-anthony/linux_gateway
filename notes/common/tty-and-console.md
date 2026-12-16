@@ -63,6 +63,31 @@ tty1::respawn:/sbin/getty -L  tty1 0 vt100 # HDMI console
 
 L3 除錯時，這張表可以幫你判斷問題出在 kernel 參數還是 rootfs。
 
+### `ttyACM0` 還是 `ttyUSB0`：看 USB 轉 serial 的晶片走哪條驅動
+
+> 2026-12-16 L3：Anthony 接上的是 CH340 轉接板，出現的是 `ttyUSB0`，不是講義預期的 `ttyACM0`。
+
+```mermaid
+flowchart LR
+    DP["Raspberry Pi Debug Probe<br/>（RP2040，USB 2e8a）"] -->|"USB 標準類別 CDC-ACM"| ACM["cdc_acm 驅動"] --> N1["/dev/ttyACM0"]
+    CH["CH340 轉接板<br/>（USB 1a86:7523）"] -->|"廠商自訂協定"| US["usbserial 框架<br/>＋ ch341 驅動"] --> N2["/dev/ttyUSB0"]
+    FT["FTDI、CP2102 轉接板"] -->|"廠商自訂協定"| US
+```
+
+名字由驅動決定，不是由接到哪塊板子決定：走 USB 標準類別的叫 `ttyACM`，走廠商專屬驅動的叫 `ttyUSB`。
+
+- **`ttyACM`**：裝置宣稱自己是 USB 規格裡的「通訊裝置類別」（CDC-ACM，原本是給數據機用的標準）。Linux 用一個通用驅動 `cdc_acm` 就能支援所有這類裝置。Debug Probe、STM32 Nucleo 板上的 ST-Link 虛擬序列埠都是這種。
+- **`ttyUSB`**：裝置用晶片廠自己的協定（CH340、FTDI、CP2102），Linux 為每家寫一個驅動（`ch341`、`ftdi_sio`、`cp210x`），掛在共用的 `usbserial` 框架下，統一命名為 `ttyUSB*`。
+- 兩種在使用上沒有差別：權限一樣是 `root dialout`，picocom 一樣用，只是名字不同。
+- 判斷方法：`journalctl -k` 或 `dmesg` 看插上時載入哪個驅動；`udevadm info -n /dev/ttyUSB0` 看廠商與型號。
+
+```text
+$ journalctl -k | tail -3          # 2026-12-16 主機
+usb 1-2: New USB device found, idVendor=1a86, idProduct=7523
+ch341 1-2:1.0: ch341-uart converter detected
+usb 1-2: ch341-uart converter now attached to ttyUSB0
+```
+
 ### dialout：誰能打開 serial port
 
 > 來源：L3 準備時 Anthony 問「dialout 是幹嘛用的？」（2026-12-14）
@@ -98,7 +123,8 @@ crw-rw---- 1 root dialout   4, 64 … /dev/ttyS0
 | 上游 getty 跑在 `console` 和 `tty1` | `grep getty output-upstream/target/etc/inittab` | ✅ 2026-12-14（Claude） |
 | 最後一個 `console=` 成為 `/dev/console` | L3 在 Pi 5 上 `cat /proc/consoles`：標有 `C`（preferred console）的是哪一個 | 待 L3 |
 | ttyAMA10 對應 Pi 5 的 debug 接頭 | L3 接 Debug Probe 看得到 kernel 訊息，且 `ls /dev/ttyAMA*` 有 ttyAMA10 | 待 L3 |
-| 主機上的 Debug Probe 是 `/dev/ttyACM0` | 插上 Debug Probe 前後各執行一次 `ls /dev/ttyACM*` | 待 L3 |
+| 主機上的 Debug Probe 是 `/dev/ttyACM0` | 插上 Debug Probe 前後各執行一次 `ls /dev/ttyACM*` | 待 L3（2026-12-16 接上的是 CH340，出現 `ttyUSB0`） |
+| CH340 轉接板是 `ttyUSB0`、驅動 `ch341` | `journalctl -k`、`udevadm info -n /dev/ttyUSB0` | ✅ 2026-12-16（Claude）：`1a86:7523`，QinHeng CH340 |
 | serial 裝置的群組是 dialout，Anthony 一開始不在裡面 | `ls -l /dev/ttyS0`、`groups` | ✅ 2026-12-14（Claude）：`root dialout`；groups 沒有 dialout |
 | 不在 dialout 時打不開 ttyACM0 | 加群組之前接上 Debug Probe 執行 `picocom -b 115200 /dev/ttyACM0` | 待 L3 |
 

@@ -580,7 +580,7 @@ poweroff
 | 現象 | 可能原因 |
 |---|---|
 | `picocom: cannot open /dev/ttyACM0: Permission denied` | 不在 `dialout` 群組，或加了但還沒重新登入（`groups` 看不到 dialout） |
-| `No such file or directory` 開不了 ttyACM0 | Debug Probe 的 USB 沒接好；用 `sudo dmesg \| tail` 看插上時 kernel 認到什麼 |
+| `No such file or directory` 開不了 ttyACM0 | Debug Probe 的 USB 沒接好；用 `sudo dmesg \| tail` 看插上時 kernel 認到什麼。如果出現的是 `ttyUSB0`，接的是 CH340／FTDI 之類的 USB 轉 TTL 轉接板，不是 Debug Probe |
 | picocom 完全沒字 | 接在 Debug Probe 的 D 埠而不是 U 埠；Pi 端接頭沒插緊；`console=` 不是 ttyAMA10 |
 | 只有亂碼 | 鮑率不是 115200 |
 | 有 bootloader log，kernel 後就沒字 | `cmdline.txt` 的 console 設到別的地方（例如只有 HDMI 的 `tty1`）；接 HDMI 看看 |

@@ -1,6 +1,6 @@
 # M0 L3：燒錄與第一次開機
 
-> 狀態：進行中（2026-12-16，做到 ⑥ 退卡）。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
+> 狀態：進行中（2026-12-16，⑥ 退卡完成；⑦ console 接線待確認）。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
 > 上一課：[L2 純上游建置](../l2-upstream-build/README.md)　下一課：L4 br2-external 與自己的 defconfig（尚未上課）
 
 ## 這課做了什麼
@@ -61,6 +61,8 @@ flowchart LR
 - 對照 `disk` 群組：硬碟是 `root disk`，所以 `dd` 要 sudo；不要加入 disk 群組，那等於能直接改寫系統碟。→ [tty 與 console](../../common/tty-and-console.md)「dialout」
 
 ## 旁支
+
+- **接上的是 CH340，不是 Debug Probe（2026-12-16）**：⑦ `ls -l /dev/ttyACM0` 找不到，`/dev/serial/by-id/` 只有 `usb-1a86_USB_Serial-if00-port0 -> ../../ttyUSB0`。kernel log 顯示 `1a86:7523`、`ch341-uart converter`，是 QinHeng CH340 USB 轉 TTL 轉接板。它也能當 console，但要注意電壓 3.3V、TX/RX 交叉、Pi 5 debug 接頭是 3-pin JST-SH。→ [tty 與 console](../../common/tty-and-console.md)「ttyACM0 還是 ttyUSB0」
 
 - **自動掛載後不要再用 `cmp` 比整張卡**：Ubuntu 一插卡就把 ext4 以可寫（rw）掛上，光是掛載，ext4 就會更新 superblock 裡的「上次掛載時間」和「掛載次數」。這時再 `cmp`，rootfs 那段一定會不同，但那不是燒壞。所以 `cmp` 要在 `dd` 之後、拔插之前做；拔插後只比對檔案內容。（ext4 掛載時更新 superblock 欄位是 Claude 依 ext4 設計說明，待驗證：可用 `sudo dumpe2fs -h /dev/sda2 | grep -iE 'mount count|last mount'` 看。）
 
