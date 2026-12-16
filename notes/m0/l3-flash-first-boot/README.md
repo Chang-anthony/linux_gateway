@@ -9,6 +9,8 @@
 - ② 插卡前後各跑一次 `lsblk`，確認 SD 卡是 **`/dev/sda`**：TCELL DDR225A USB 讀卡機，256 GB 的卡（顯示 238.3G）。卡上原本是 Ubuntu 的 Raspberry Pi 映像（`system-boot` vfat 512M、`writable` ext4 2.9G），兩個分割區都被自動掛載到 `/media/anthony/`。
 - ③ 只卸載了 `sda1`，`sda2`（舊 Ubuntu 的 `writable`）還掛著，就執行了 ④ `dd` 和 ⑤ `cmp`（21:05–21:06，由 sudo 紀錄得知）。
 - ⑥ `udisksctl power-off` 被拒絕：`The drive in use: Device /dev/sda2 is mounted`。分析見下方旁支「sda2 沒卸載就 dd」。
+- 補卸載 `sda2`、重跑 `cmp`（21:08:37）後 power-off 成功。拔插後 `lsblk` 顯示新配置：`sda1 32M vfat`（沒有 label，Ubuntu 用 volume ID `8CB2-56EF` 當掛載名稱）、`sda2 120M ext4 rootfs`（label 來自 `mkfs.ext4 -L "rootfs"`）。
+- Claude 從自動掛載的分割區比對：`cmdline.txt`、`config.txt`、`Image` 和 `output-upstream/images/` 一致；`os-release` 是 Buildroot 2026.02.3；`/bin/busybox` 是 `0 0` 且 setuid（`-rwsr-xr-x`），和 L2 的 debugfs 結果相同。
 
 ## 這課學到什麼
 
@@ -59,6 +61,8 @@ flowchart LR
 - 對照 `disk` 群組：硬碟是 `root disk`，所以 `dd` 要 sudo；不要加入 disk 群組，那等於能直接改寫系統碟。→ [tty 與 console](../../common/tty-and-console.md)「dialout」
 
 ## 旁支
+
+- **自動掛載後不要再用 `cmp` 比整張卡**：Ubuntu 一插卡就把 ext4 以可寫（rw）掛上，光是掛載，ext4 就會更新 superblock 裡的「上次掛載時間」和「掛載次數」。這時再 `cmp`，rootfs 那段一定會不同，但那不是燒壞。所以 `cmp` 要在 `dd` 之後、拔插之前做；拔插後只比對檔案內容。（ext4 掛載時更新 superblock 欄位是 Claude 依 ext4 設計說明，待驗證：可用 `sudo dumpe2fs -h /dev/sda2 | grep -iE 'mount count|last mount'` 看。）
 
 - **sda2 沒卸載就 dd（2026-12-16）**
 
