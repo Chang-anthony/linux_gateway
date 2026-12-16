@@ -5,5 +5,6 @@
 # Reference material downloaded for reading (available upstream)
 /docs/buildroot/
 
-# Serial console logs captured with picocom -g (l3-boot.log, ...)
-/*-boot.log
+# Captured logs (serial console, build, debug) stay local and are never committed:
+# they carry board serial numbers and MAC addresses.
+*.log

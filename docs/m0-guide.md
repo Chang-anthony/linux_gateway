@@ -532,7 +532,7 @@ picocom -b 115200 -g l3-boot.log /dev/ttyACM0
 
 **為什麼要在接電源之前開：** bootloader 的 log 在通電後一兩秒內就印完了，serial 不會幫你暫存。晚開就看不到最前面那段，而那段正是判斷「卡在 bootloader 還是 kernel」的依據。
 
-**`l3-boot.log` 不要 commit：** 它放在 repo 根目錄只是暫時的，看完可以刪；需要保留的段落，整理後貼進 L3 課程筆記。
+**log 只留在本機，不進 git：** `.gitignore` 排除所有 `*.log`，放在哪個資料夾都一樣。log 裡有板子序號和 MAC 位址；需要保留的段落，遮掉這些資料後再貼進課程筆記。
 
 #### ⑧ 開機
 

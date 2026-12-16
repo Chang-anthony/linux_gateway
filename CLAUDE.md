@@ -44,6 +44,7 @@ output/                build output, not committed
 - **Never** write to a disk without first confirming the target with `lsblk`. Flashing is Anthony's call.
 - **Buildroot.** Change the config with `make menuconfig` and then `make savedefconfig`. Do not hand-edit `output/.config`. Put customizations in `br2-external/`, never in `buildroot/`.
 - **Secrets.** Do not commit SSH keys, Wi-Fi passwords, credentials, or signing keys. Read them from the environment or from files outside the repo at build time.
+- **Logs stay local.** Captured logs (serial console, build, debug output) are never committed or pushed; `.gitignore` covers `*.log`. Notes may quote short excerpts, with board serial numbers and MAC addresses masked.
 - **Progress.** When a milestone is done, tick it in README.md and PLAN.md, and add the build or usage steps to README.
 
 ## Learning notes

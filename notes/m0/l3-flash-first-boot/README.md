@@ -120,7 +120,7 @@ flowchart LR
   - rootfs 掛上沒有回答：是 `EXT4-fs (mmcblk0p2): mounted filesystem … ro` 和 `VFS: Mounted root (ext4 filesystem) readonly`（Claude 數的是第 408–409 行附近）。
   - init 開始：第一次答 414，確認後改成 **412** ✅ `Run /sbin/init as init process`。414 是 `Saving 256 bits of creditable seed`，已經是 rcS 跑的第一個腳本 `S01seedrng` 的輸出。
   - rootfs 掛上是 **408–409**：`EXT4-fs (mmcblk0p2): mounted filesystem … ro`、`VFS: Mounted root (ext4 filesystem) readonly`。410–411 是 `devtmpfs: mounted`、`Freeing unused kernel memory`。
-  - 完整 log 存在本資料夾的 [l3-boot.log](l3-boot.log)。
+  - 完整 log 只留在本機（本資料夾的 `l3-boot.log`，被 `.gitignore` 排除），不進 git。
 
 **4. `/proc/cmdline` 和 SD 卡上的 `cmdline.txt` 一樣嗎？不一樣的部分是誰加的？** ❌
 
