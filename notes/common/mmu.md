@@ -114,6 +114,10 @@ page 的大小由 kernel 編譯時決定。你的 Ubuntu 主機是 4 KB。Pi 5 �
 
 > 更正紀錄：`docs/m0-buildroot.md` 原本寫「Pi 5 專用 16K page kernel」，查證 fragment 後更正為 4K（2026-12-12）。
 
+**陷阱：kernel 名字寫 16k，實際是 4K。** L3 開機時 `uname -a` 顯示 `6.12.61-v8-16k`。這個 `-v8-16k` 只是 `bcm2712_defconfig` 裡的版本標籤 `CONFIG_LOCALVERSION="-v8-16k"`；Buildroot 的 fragment 只改了 page 大小，沒改這個標籤，所以名字留下來了。`.config` 裡同時有 `CONFIG_LOCALVERSION="-v8-16k"` 和 `CONFIG_ARM64_4K_PAGES=y`。**名字是人取的字串，設定才是事實**；要確認 page 大小，看 `.config` 或在板子上量。
+
+> 更正紀錄（2026-12-16）：驗證表原本寫「在 Pi 5 上 `getconf PAGESIZE`」。上游映像的 BusyBox 沒有 `getconf` applet，改用 `grep KernelPageSize /proc/self/smaps`。
+
 ### 自己看看（在你的 Ubuntu 上）
 
 | 指令 | 意思 | 為什麼要打 |
@@ -175,7 +179,7 @@ $ echo $?
 
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
 |---|---|---|
-| Buildroot 的 Pi 5 kernel 用 4 KB page | L2 建完後 `grep PAGES output-upstream/build/linux-*/.config`，應該只有 `CONFIG_ARM64_4K_PAGES=y`；L3 在 Pi 5 上 `getconf PAGESIZE` 應為 `4096` | ✅ 2026-12-14（Claude）：`.config` 為 `CONFIG_ARM64_4K_PAGES=y`；Pi 5 上的確認待 L3 |
+| Buildroot 的 Pi 5 kernel 用 4 KB page | L2 建完後 `grep PAGES output-upstream/build/linux-*/.config`，應該只有 `CONFIG_ARM64_4K_PAGES=y`；在 Pi 5 上 `grep KernelPageSize /proc/self/smaps \| head -1` 應為 `4 kB` | ✅ 2026-12-14（Claude）：`.config` 為 `CONFIG_ARM64_4K_PAGES=y`；Pi 5 上的確認待 Anthony（注意 `uname` 顯示 `-v8-16k` 是誤導的標籤） |
 | Buildroot 改回 4 KB 是為了相容性 | ① `git -C buildroot log --follow --format='%h %an %ad%n%s%n%b' -- board/raspberrypi/linux-4k-page-size.fragment`；② 若 commit message 沒寫，就到 Buildroot mailing list 找這個 patch 的討論（patch 標題：`configs: add raspberrypi 5 defconfig`，2024-02） | ① 已查（Anthony，2026-12-14）：只有 `d9a0954` 一個 commit，訊息只寫「add raspberrypi 5 defconfig」，**沒有說明原因**；`board/raspberrypi/readme.txt` 也沒提到。仍**待驗證**，下一步查 mailing list |
 | Raspberry Pi 官方的 Pi 5 kernel 預設 16 KB page | L2 建完後 `grep PAGES output-upstream/build/linux-*/arch/arm64/configs/bcm2712_defconfig` | ✅ 2026-12-14（Claude）：`CONFIG_ARM64_16K_PAGES=y` |
 | 程式的虛擬大小遠大於實際佔用 | 上面的 `VmSize`／`VmRSS` | ✅ 2026-12-12（Claude）；✅ 2026-12-14（Anthony：VmSize 9288 kB、VmRSS 2436 kB） |

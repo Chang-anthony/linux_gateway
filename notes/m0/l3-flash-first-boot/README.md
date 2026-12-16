@@ -1,6 +1,6 @@
 # M0 L3：燒錄與第一次開機
 
-> 狀態：進行中（2026-12-16，⑥ 退卡完成；⑦ console 接線待確認）。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
+> 狀態：開機成功（2026-12-16），自我檢查待回答。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
 > 上一課：[L2 純上游建置](../l2-upstream-build/README.md)　下一課：L4 br2-external 與自己的 defconfig（尚未上課）
 
 ## 這課做了什麼
@@ -11,6 +11,51 @@
 - ⑥ `udisksctl power-off` 被拒絕：`The drive in use: Device /dev/sda2 is mounted`。分析見下方旁支「sda2 沒卸載就 dd」。
 - 補卸載 `sda2`、重跑 `cmp`（21:08:37）後 power-off 成功。拔插後 `lsblk` 顯示新配置：`sda1 32M vfat`（沒有 label，Ubuntu 用 volume ID `8CB2-56EF` 當掛載名稱）、`sda2 120M ext4 rootfs`（label 來自 `mkfs.ext4 -L "rootfs"`）。
 - Claude 從自動掛載的分割區比對：`cmdline.txt`、`config.txt`、`Image` 和 `output-upstream/images/` 一致；`os-release` 是 Buildroot 2026.02.3；`/bin/busybox` 是 `0 0` 且 setuid（`-rwsr-xr-x`），和 L2 的 debugfs 結果相同。
+
+- ⑦⑧ 用 CH340 轉接板（`/dev/ttyUSB0`）接 Pi 5 的 debug UART，`picocom -g l3-boot.log` 存下 496 行 log。第一次開機成功：約 2.4 秒交給 init，看到 `buildroot login:`，`root` 登入。
+- ⑨ 板上檢查全部完成；⑩ `poweroff` 後看到 `reboot: Power down`。
+
+### 開機 log 對照（2026-12-16 實際內容）
+
+```mermaid
+flowchart LR
+    A["EEPROM bootloader<br/>RPi: BOOTLOADER 2024/02/16"] --> B["讀 MBR、FAT16<br/>Read config.txt 548 bytes<br/>Read bcm2712-rpi-5-b.dtb"]
+    B --> C["BL31（ARM Trusted Firmware）"]
+    C --> D["0.000 s<br/>Booting Linux"]
+    D --> E["2.38 s<br/>root 以唯讀掛上"]
+    E --> F["2.40 s<br/>Run /sbin/init"]
+    F --> G["2.48 s re-mounted r/w<br/>rcS: S01…S50"]
+    G --> H["Welcome to Buildroot<br/>buildroot login:"]
+```
+
+約 2.4 秒從 kernel 到 init；bootloader 那段沒有時間戳，但也只有一兩秒。
+
+| log | 階段（architecture.md 圖 2） | 說明 |
+|---|---|---|
+| `RPi: BOOTSYS release … 2024/02/16`、`RPi: BOOTLOADER release …` | ③ EEPROM bootloader | EEPROM 版本 2024-02-16；`Initialising SDRAM … 64 Gbit` = 8 GB 記憶體 |
+| `Boot mode: SD (01)`、`MBR: 0x00000001, 65536 type: 0x0c`、`MBR: 0x00010001, 245760 type: 0x83` | ④ 找 SD 卡、讀分割表 | 就是 genimage 寫的那兩個分割區：p1 從 sector 1 開始、65536 個 sector（32 MiB）、FAT；p2 從 65537 開始、245760 個 sector（120 MiB）、Linux |
+| `FAT16 clusters 16343`、`Read config.txt bytes 548`、`Read bcm2712-rpi-5-b.dtb` | ④⑤ 讀 boot 分割區 | bootloader 只認 FAT，從裡面讀設定和 device tree |
+| `NOTICE: BL31: v2.6` | ARM Trusted Firmware | 在 kernel 之前，負責 EL3 的安全韌體（PSCI 關機、開 CPU 都靠它） |
+| `[0.000000] Booting Linux on physical CPU 0x0` | ⑥ kernel 開始 | |
+| `Kernel command line: reboot=w coherent_pool=1M … root=/dev/mmcblk0p2 rootwait console=tty1 console=ttyAMA10,115200` | ⑤ cmdline | 比 `cmdline.txt` 多了前面一大段（自我檢查 4） |
+| `ttyAMA10 at MMIO 0x107d001000 … is a PL011 AXI`、`printk: legacy console [ttyAMA10] enabled` | console 就緒 | 從這行起 kernel 訊息才出現在 serial 上；之前的訊息是事後從緩衝區補印的 |
+| `mmcblk0: p1 p2` | ⑥ 找到 SD 卡 | 在 Pi 5 上叫 `mmcblk0`，主機上叫 `sda` |
+| `EXT4-fs (mmcblk0p2): mounted filesystem … ro`、`Run /sbin/init as init process` | ⑥→⑦ | 先唯讀掛上 rootfs，再執行 init |
+| `re-mounted … r/w`、`Starting syslogd: OK` … `Starting crond: OK` | ⑦ BusyBox init | inittab 第 2 行、rcS |
+| `Welcome to Buildroot`、`buildroot login:` | ⑧ getty | |
+
+### 板上檢查結果
+
+| 指令 | 結果 | 驗證了什麼 |
+|---|---|---|
+| `uname -a` | `Linux buildroot 6.12.61-v8-16k … aarch64` | 跑的是我們 12-14 建的 kernel。**`-v8-16k` 是誤導的名字**，實際是 4K page（見旁支） |
+| `cat /proc/consoles` | `ttyAMA10 -W- (EC p a)`、`tty1 -WU (E p)` | 只有 ttyAMA10 有 `C`，是 `/dev/console`：最後一個 `console=` 勝出 ✅ |
+| `ps \| head` | `1 root init` | PID 1 是 BusyBox init ✅ |
+| `mount \| grep -E ' / \|devtmpfs'` | `/dev/root on / type ext4 (rw,…)`、`devtmpfs on /dev` | inittab 第 2 行改成 rw ✅；`/dev` 由 devtmpfs 提供 ✅ |
+| `ls -l /dev/fd /dev/stdin` | 指向 `/proc/self/fd`、`/proc/self/fd/0` | inittab 第 7–8 行 ✅ |
+| `ls /dev/ttyAMA*` | 只有 `ttyAMA10` | GPIO14/15 的 `ttyAMA0` 在上游映像沒有啟用（M1 要開） |
+| `exit` | 又出現 `buildroot login:` | respawn ✅ |
+| `poweroff` | rcK 反向停服務 → `re-mounted … ro` → `reboot: Power down` | shutdown 那三行 ✅ |
 
 ## 這課學到什麼
 
@@ -61,6 +106,13 @@ flowchart LR
 - 對照 `disk` 群組：硬碟是 `root disk`，所以 `dd` 要 sudo；不要加入 disk 群組，那等於能直接改寫系統碟。→ [tty 與 console](../../common/tty-and-console.md)「dialout」
 
 ## 旁支
+
+- **`-v8-16k` 的陷阱（2026-12-16）**：`uname` 顯示 `6.12.61-v8-16k`，但 kernel `.config` 是 `CONFIG_ARM64_4K_PAGES=y`。`-v8-16k` 是 `bcm2712_defconfig` 的 `CONFIG_LOCALVERSION`，Buildroot 的 4K fragment 沒有改它。板上確認：`grep KernelPageSize /proc/self/smaps | head -1`（待 Anthony 執行）。→ [MMU](../../common/mmu.md)「Page 大小」
+- **toolchain 的版本字串**：`aarch64-linux-gcc.br_real (Buildroot 2021.11-18033-g83947c7bb6) 14.3.0`。這個「Buildroot 2021.11-…」不是我們的 Buildroot，是 **Bootlin 用來建 toolchain 的那份 Buildroot**；我們只是下載它的成品。`.br_real` 是 toolchain-wrapper 背後真正的 gcc。→ [交叉編譯](../../common/cross-compilation.md)
+- **時間是 1970 年**：Pi 5 的 RTC 沒有電池時不會保存時間（`setting system clock to 1970-01-01`），上游映像也沒有 NTP，所以檔案時間都是 `Jan 1 00:00`。M0 L5 之後再處理。
+- **`udhcpc: no lease`**：網路介面有起來，但沒拿到 DHCP 位址（可能網路線沒接或接的網路沒有 DHCP）。L5 設定網路時再看。
+- **`EXT4-fs (mmcblk0p2): orphan cleanup on readonly fs`**：ext4 在掛載時清理「已刪除但還被開著」的檔案紀錄。可能和主機自動掛載過有關，原因待驗證；不影響開機。
+- **`login: power off`**：登出後在 login 提示打了指令，被當成使用者名稱，所以 `Login incorrect`。BusyBox 的關機指令是一個字 `poweroff`。
 
 - **接上的是 CH340，不是 Debug Probe（2026-12-16）**：⑦ `ls -l /dev/ttyACM0` 找不到，`/dev/serial/by-id/` 只有 `usb-1a86_USB_Serial-if00-port0 -> ../../ttyUSB0`。kernel log 顯示 `1a86:7523`、`ch341-uart converter`，是 QinHeng CH340 USB 轉 TTL 轉接板。它也能當 console，但要注意電壓 3.3V、TX/RX 交叉、Pi 5 debug 接頭是 3-pin JST-SH。→ [tty 與 console](../../common/tty-and-console.md)「ttyACM0 還是 ttyUSB0」
 

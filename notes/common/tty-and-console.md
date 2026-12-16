@@ -121,8 +121,8 @@ crw-rw---- 1 root dialout   4, 64 … /dev/ttyS0
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
 |---|---|---|
 | 上游 getty 跑在 `console` 和 `tty1` | `grep getty output-upstream/target/etc/inittab` | ✅ 2026-12-14（Claude） |
-| 最後一個 `console=` 成為 `/dev/console` | L3 在 Pi 5 上 `cat /proc/consoles`：標有 `C`（preferred console）的是哪一個 | 待 L3 |
-| ttyAMA10 對應 Pi 5 的 debug 接頭 | L3 接 Debug Probe 看得到 kernel 訊息，且 `ls /dev/ttyAMA*` 有 ttyAMA10 | 待 L3 |
+| 最後一個 `console=` 成為 `/dev/console` | L3 在 Pi 5 上 `cat /proc/consoles`：標有 `C`（preferred console）的是哪一個 | ✅ 2026-12-16（Anthony）：`ttyAMA10 -W- (EC p a)` 有 `C`；`tty1 -WU (E p)` 沒有 |
+| ttyAMA10 對應 Pi 5 的 debug 接頭 | L3 接 Debug Probe 看得到 kernel 訊息，且 `ls /dev/ttyAMA*` 有 ttyAMA10 | ✅ 2026-12-16（Anthony，用 CH340 接 debug 接頭）：log 有 `107d001000.serial: ttyAMA10 … is a PL011 AXI`；`ls /dev/ttyAMA*` 只有 ttyAMA10 |
 | 主機上的 Debug Probe 是 `/dev/ttyACM0` | 插上 Debug Probe 前後各執行一次 `ls /dev/ttyACM*` | 待 L3（2026-12-16 接上的是 CH340，出現 `ttyUSB0`） |
 | CH340 轉接板是 `ttyUSB0`、驅動 `ch341` | `journalctl -k`、`udevadm info -n /dev/ttyUSB0` | ✅ 2026-12-16（Claude）：`1a86:7523`，QinHeng CH340 |
 | serial 裝置的群組是 dialout，Anthony 一開始不在裡面 | `ls -l /dev/ttyS0`、`groups` | ✅ 2026-12-14（Claude）：`root dialout`；groups 沒有 dialout |

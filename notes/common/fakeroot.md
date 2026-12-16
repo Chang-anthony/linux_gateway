@@ -133,7 +133,7 @@ flowchart LR
 | BusyBox 對不需要的 applet 放棄 root 權限 | 查 `output-upstream/build/busybox-*/.config` 的 `CONFIG_FEATURE_SUID`，讀 BusyBox 原始碼 `libbb/appletlib.c` | 部分：2026-12-14（Claude）確認 `CONFIG_FEATURE_SUID=y`；放棄權限的程式碼還沒讀，仍待驗證 |
 | target/ 裡沒有 kernel | `find output-upstream/target -name 'Image*'` 沒有輸出 | ✅ 2026-12-14（Anthony） |
 | 打包在 fakeroot 裡執行 | `grep -n fakeroot buildroot/fs/common.mk` | ✅ 2026-12-14（Claude） |
-| 開機後 device node 由 devtmpfs 建立 | L3 在 Pi 5 上 `mount \| grep devtmpfs`、`ls /dev/ttyAMA*` | 待 L3 |
+| 開機後 device node 由 devtmpfs 建立 | L3 在 Pi 5 上 `mount \| grep devtmpfs`、`ls /dev/ttyAMA*` | ✅ 2026-12-16（Anthony）：`devtmpfs on /dev type devtmpfs`，`/dev/ttyAMA10` 存在 |
 
 ## 相關
 

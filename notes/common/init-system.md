@@ -182,7 +182,11 @@ Restart=on-failure               # 掛掉自動重啟
 | 上游用 BusyBox init | 上面的三個證據 | ✅ 2026-12-14（Claude） |
 | BusyBox init 是 Buildroot 的預設值 | 在 `buildroot/system/Config.in` 找 `choice` 的 `prompt "Init system"` 區塊，看 `default` 是哪一個 | ✅ 2026-12-14（Anthony）：第 88 行 `default BR2_INIT_BUSYBOX` |
 | rcS 依檔名順序 start、rcK 反向 stop | `cat output-upstream/target/etc/init.d/rcS`、`rcK` | ✅ 2026-12-14（Claude） |
-| 開機後 PID 1 是 init | L3 在 Pi 5 上執行 `ps \| head -3`，PID 1 的指令是什麼 | 待 L3 |
+| 開機後 PID 1 是 init | L3 在 Pi 5 上執行 `ps \| head -3`，PID 1 的指令是什麼 | ✅ 2026-12-16（Anthony）：`1 root init` |
+| inittab 第 2 行把 `/` 從唯讀改成可寫 | 開機 log 的 EXT4 訊息、`mount \| grep ' / '` | ✅ 2026-12-16（Anthony）：2.37 秒 `mounted … ro`，2.48 秒 `re-mounted … r/w`；`/dev/root on / type ext4 (rw,…)` |
+| inittab 第 7–8 行建立 `/dev/fd`、`/dev/stdin` | `ls -l /dev/fd /dev/stdin` | ✅ 2026-12-16（Anthony）：都指向 `/proc/self/fd…` |
+| getty 是 respawn：登出後會重開 | 登入後 `exit` | ✅ 2026-12-16（Anthony）：再次出現 `buildroot login:` |
+| 關機走 shutdown 那三行 | `poweroff` 的 log | ✅ 2026-12-16（Anthony）：rcK 反向停止 crond→network→klogd→syslogd，再 `re-mounted … ro`、`reboot: Power down` |
 | 改成 systemd 後 `/sbin/init` 指向 systemd | L4 建完後 `ls -l output/target/sbin/init` | 待 L4 |
 
 ## 相關

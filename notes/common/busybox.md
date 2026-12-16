@@ -91,7 +91,7 @@ $ find target -lname '*busybox' | wc -l
 | 有幾百個 applet | `find output-upstream/target -lname '*busybox' \| wc -l`；建置清單 `output-upstream/build/busybox-*/busybox.links` 的行數 | ✅ 2026-12-14（Claude）：symlink 269 個、清單 279 行 |
 | busybox 是 aarch64 程式 | `file output-upstream/target/bin/busybox` | ✅ 2026-12-14（Claude） |
 | 主機上直接執行會失敗 | 直接執行它 | ✅ 2026-12-14（Claude）：不是 Exec format error，而是找不到 aarch64 動態連結器（主機有 qemu） |
-| BusyBox 靠 argv[0] 決定扮演誰 | 透過 qemu 執行 symlink `target/bin/ls`，它表現得像 ls | ✅ 2026-12-14（Claude，主機 qemu）；Pi 5 上待 L3 |
+| BusyBox 靠 argv[0] 決定扮演誰 | 透過 qemu 執行 symlink `target/bin/ls`，它表現得像 ls | ✅ 2026-12-14（Claude，主機 qemu）；2026-12-16 Pi 5 上 `ps` 顯示 PID 1 是 `init`（busybox 的 symlink） |
 | BusyBox 的指令比 GNU 精簡 | `busybox ls --version` | ✅ 2026-12-14（Claude）：`unrecognized option` |
 
 ## 相關
