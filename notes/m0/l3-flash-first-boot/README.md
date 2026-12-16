@@ -1,13 +1,14 @@
 # M0 L3：燒錄與第一次開機
 
-> 狀態：進行中（2026-12-16，做到 ② 找出 SD 卡）。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
+> 狀態：進行中（2026-12-16，做到 ⑥ 退卡）。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
 > 上一課：[L2 純上游建置](../l2-upstream-build/README.md)　下一課：L4 br2-external 與自己的 defconfig（尚未上課）
 
 ## 這課做了什麼
 
 - ① 把 `anthony` 加入 `dialout` 群組並重新開機：2026-12-16 `groups` 已有 `dialout`。
 - ② 插卡前後各跑一次 `lsblk`，確認 SD 卡是 **`/dev/sda`**：TCELL DDR225A USB 讀卡機，256 GB 的卡（顯示 238.3G）。卡上原本是 Ubuntu 的 Raspberry Pi 映像（`system-boot` vfat 512M、`writable` ext4 2.9G），兩個分割區都被自動掛載到 `/media/anthony/`。
-- 下一步：③ 卸載、④ `dd`（Anthony 決定）。
+- ③ 只卸載了 `sda1`，`sda2`（舊 Ubuntu 的 `writable`）還掛著，就執行了 ④ `dd` 和 ⑤ `cmp`（21:05–21:06，由 sudo 紀錄得知）。
+- ⑥ `udisksctl power-off` 被拒絕：`The drive in use: Device /dev/sda2 is mounted`。分析見下方旁支「sda2 沒卸載就 dd」。
 
 ## 這課學到什麼
 
@@ -58,5 +59,19 @@ flowchart LR
 - 對照 `disk` 群組：硬碟是 `root disk`，所以 `dd` 要 sudo；不要加入 disk 群組，那等於能直接改寫系統碟。→ [tty 與 console](../../common/tty-and-console.md)「dialout」
 
 ## 旁支
+
+- **sda2 沒卸載就 dd（2026-12-16）**
+
+  ```text
+  卡片上的位置（512-byte sectors）
+  0         311297                  1050624                 7178920
+  |-- sdcard.img 寫到這 --|            |---- 舊 sda2（還掛著）----|
+  |-舊 sda1 (2048–1050623，已卸載)------|
+  ```
+
+  新映像只佔卡片前 152 MiB（311297 個 sector）；舊 `sda2` 從第 1050624 個 sector（513 MiB）開始。兩者**沒有重疊**，所以這次運氣好：`dd` 沒寫到掛著的那塊，之後卸載舊 `sda2` 時 kernel 寫回的資料也落在映像之外。如果舊分割區落在前 152 MiB 內，卸載時寫回的 superblock 就可能蓋壞新映像。
+
+  另外，因為有分割區還在使用中，kernel **不會重新讀分割表**，所以 `lsblk` 仍顯示舊的 `sda1 512M`、`sda2 2.9G`；卡片上的 MBR 其實已經是新的。拔插讀卡機後才會看到 `sda1 32M`、`sda2 120M`。
+
 
 - **Claude 的更正（2026-12-16）**：講義 L3 原本寫「`nvme2n1` 是系統碟」（2026-12-14 查的）。2026-12-16 重開機後，系統碟 KINGSTON 變成 **`nvme1n1`**，WDC 變成 `nvme2n1`。NVMe 控制器是平行初始化的，編號依完成順序分配。已更正講義，並在 [SD 卡裝置名稱](../../common/sd-card-device-names.md) 加上「nvme 的編號也會變」與 `/dev/disk/by-id/`。

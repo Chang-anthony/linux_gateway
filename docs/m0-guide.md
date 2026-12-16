@@ -588,6 +588,7 @@ poweroff
 | 開機到一半重開 | 電源不足，換官方 27 W 電源 |
 | `dd: failed to open '/dev/sdX': No medium found` | 讀卡機在，但卡沒插好 |
 | `cmp` 回報 `differ` | 卡片或讀卡機有問題，換一張卡重燒 |
+| `udisksctl power-off`：`The drive in use: Device /dev/sdX2 is mounted` | ③ 沒有把**每個**分割區都卸載。先 `udisksctl unmount -b /dev/sdX2`，再 power-off；燒錄後 `lsblk` 顯示的仍是舊分割表，拔插一次才會更新 |
 
 ### 自我檢查
 
