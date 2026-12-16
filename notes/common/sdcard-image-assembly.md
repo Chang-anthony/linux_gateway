@@ -144,6 +144,17 @@ bootloader 只從卡片的第 0 個 sector 讀分割表；寫到 `sdX1`，映像
 - **`/dev/sdX1` 是 kernel 依分割表開的「子窗口」。** 寫 `sda1` 的第 0 個 byte，實際寫到卡片上 sda1 的起點（舊分割表說的第 2048 個 sector）。`dd` 不知道這件事，它只是照著窗口寫。
 - **寫到 `sdX1` 的結果**：卡片的 sector 0 仍是**舊的**分割表；映像的 MBR 被寫到第 2048 個 sector，變成「舊 p1 裡的一段資料」。bootloader 照舊分割表去 2048 找 FAT，看到的卻是一份 MBR，不是 FAT 開頭，於是找不到 `config.txt`，開不了機。
 - **窗口太小還會寫不完**：如果舊的 `sdX1` 比 152 MiB 小，`dd` 會寫到一半出現 `No space left on device`。
+- **寫整顆時，`dd` 不會「挑一個分割區」來放映像。** `dd` 完全不看分割表，它只是把映像的第 0 個 byte 寫到卡片的第 0 個 byte，依序往後抄。卡片上**舊的**分割表就在第 0 個 sector，所以第一步就被映像的 MBR 蓋掉了；新的分割區在哪裡，是由**映像裡的 MBR** 決定的（genimage 算好的），不是由卡片原本的分割區決定。
+- **映像以外的地方原封不動。** 映像只有 152 MiB，卡片第 152 MiB 之後的舊資料（例如舊 Ubuntu `writable` 的內容）還在，只是新的分割表沒有任何分割區指到那裡，所以看不到，等於是沒用到的空間。
+
+```text
+dd 前（舊 Ubuntu 卡）                     dd if=sdcard.img of=/dev/sda 後
+sector 0        舊 MBR ──┐               sector 0        新 MBR（映像的）──┐
+sector 2048–    舊 p1    │ 指向           sector 1–65536  新 p1 FAT       ◀─┤ 指向
+sector 1050624– 舊 p2  ◀─┘               sector 65537–   新 p2 ext4      ◀─┘
+                                         sector 311298–  舊資料殘骸（沒有分割區指到）
+```
+
 - **什麼時候才寫到分割區？** 映像本身只是**一個檔案系統**時，例如單獨更新 rootfs：`dd if=rootfs.ext4 of=/dev/sdX2`。M5 做 A/B 更新時，OTA 工具就是把新的 rootfs 寫進「另一個分割區」，不是整顆。
 
 ## 驗證

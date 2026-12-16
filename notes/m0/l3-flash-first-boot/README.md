@@ -151,6 +151,13 @@ flowchart LR
 - log 裡 `Booting Linux on physical CPU 0x0` 的 `0x0` 是 **CPU 編號**，不是位址。
 - → [MCU 用位址，Linux 用名字](../../common/mcu-vs-linux-boot-addressing.md)「ARM 一定從實體位址 0x0 開機嗎？」
 
+**如果選整顆 `sda`，`dd` 會自己挑目前第一個分割區燒入映像嗎？**（2026-12-16，第 2 題講解後）❌
+
+- 不會。`dd` 完全不看分割表，也不會「選」任何東西：映像的第 0 個 byte 寫到卡片的第 0 個 byte，依序往後抄 152 MiB。
+- 卡片上舊的分割表在第 0 個 sector，第一步就被映像的 MBR 蓋掉。新分割區的位置由映像裡的 MBR 決定（genimage 算好的：p1 從 sector 1、p2 從 sector 65537），和卡片原本有哪些分割區無關。
+- 152 MiB 之後的舊資料沒有被清掉，只是沒有分割區指到它。
+- 另外：這裡是 SD 卡，不是 SSD。寫整顆 SSD 也是同樣的行為，所以才要用 `lsblk` 確認目標。→ [`sdcard.img` 怎麼組出來](../../common/sdcard-image-assembly.md)「為什麼燒到整顆」
+
 ## 旁支
 
 - **`-v8-16k` 的陷阱（2026-12-16）**：`uname` 顯示 `6.12.61-v8-16k`，但 kernel `.config` 是 `CONFIG_ARM64_4K_PAGES=y`。`-v8-16k` 是 `bcm2712_defconfig` 的 `CONFIG_LOCALVERSION`，Buildroot 的 4K fragment 沒有改它。板上確認：`grep KernelPageSize /proc/self/smaps | head -1`（待 Anthony 執行）。→ [MMU](../../common/mmu.md)「Page 大小」
