@@ -96,7 +96,7 @@ flowchart LR
 
 ## 自我檢查問答
 
-（2026-12-16 第一輪批改；第 2 題待回答、第 3 題待確認）
+（2026-12-16 第一輪批改；第 2 題 Claude 畫圖講解後，待 Anthony 用自己的話回答）
 
 **1. 怎麼確定 `/dev/sdX` 是 SD 卡而不是硬碟？至少兩個依據。** ⚠️ 方向對，依據要更精確
 
@@ -111,14 +111,16 @@ flowchart LR
 - 我的回答：（空白）
 - 提示：log 裡 bootloader 印出 `MBR: 0x00000001, 65536 type: 0x0c`。MBR 在整張卡的哪裡？`sdcard.img` 裡有沒有 MBR？如果寫到 `sdX1`，那份 MBR 會落在卡片的哪個位置？
 
-**3. 從 log 指出 bootloader 結束、kernel 開始、rootfs 掛上、init 開始的行。** ⚠️ 前兩個對，後兩個要確認
+**3. 從 log 指出 bootloader 結束、kernel 開始、rootfs 掛上、init 開始的行。** ⚠️ 三個對，rootfs 掛上漏答
 
 - 我的回答：78 行 bootloader 結束，82 行 kernel 開始，414 行 init 開始（原文寫「414 開始 kernal」）。
 - 補充：
   - 78 ✅：bootloader 的最後一行 `dt-match: compatible: brcm,bcm2712 …`。精確地說，79–81 行還有 BL31（ARM Trusted Firmware）的兩行 `NOTICE: BL31`，它不屬於 bootloader 也不屬於 kernel。
   - 82 ✅：`Booting Linux on physical CPU 0x0`。
   - rootfs 掛上沒有回答：是 `EXT4-fs (mmcblk0p2): mounted filesystem … ro` 和 `VFS: Mounted root (ext4 filesystem) readonly`（Claude 數的是第 408–409 行附近）。
-  - init 開始的那行是 `Run /sbin/init as init process`。Claude 數的位置大約是 410–414 行（中間可能有 `devtmpfs: mounted`、`Freeing unused kernel memory` 幾行）；如果你的 414 就是這行 ✅。`l3-boot.log` 已經不在 repo 目錄，無法再對行號，待確認。
+  - init 開始：第一次答 414，確認後改成 **412** ✅ `Run /sbin/init as init process`。414 是 `Saving 256 bits of creditable seed`，已經是 rcS 跑的第一個腳本 `S01seedrng` 的輸出。
+  - rootfs 掛上是 **408–409**：`EXT4-fs (mmcblk0p2): mounted filesystem … ro`、`VFS: Mounted root (ext4 filesystem) readonly`。410–411 是 `devtmpfs: mounted`、`Freeing unused kernel memory`。
+  - 完整 log 存在本資料夾的 [l3-boot.log](l3-boot.log)。
 
 **4. `/proc/cmdline` 和 SD 卡上的 `cmdline.txt` 一樣嗎？不一樣的部分是誰加的？** ❌
 

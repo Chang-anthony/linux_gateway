@@ -113,6 +113,39 @@ images/sdcard.img2      65537 311296  245760  120M 83 Linux
 
 Pi 5 的 EEPROM bootloader 只認得 FAT 檔案系統，所以 firmware 要讀的檔案（`config.txt`、kernel、DTB）必須放在 FAT 分割區。rootfs 則用 ext4，因為 Linux 需要權限、擁有者、symlink 這些 FAT 沒有的功能。這也是為什麼至少要兩個分割區。
 
+### 為什麼燒到整顆 `/dev/sdX`，不是 `/dev/sdX1`
+
+> 來源：M0 L3 自我檢查第 2 題，Anthony 請 Claude 畫圖講解（2026-12-16）。
+
+`sdcard.img` 是**整顆磁碟的映像**：開頭第 0 個 sector 就是 MBR（分割表），後面才是 p1、p2。`/dev/sda` 和 `/dev/sda1` 都是「看卡片的窗口」，差在窗口從哪裡開始：
+
+```text
+卡片（256 GB）的 sector 編號：
+            0      1              2048                               ……
+            ├──────┼───────────────┼──────────────────────────────────────
+/dev/sda    ▲ 從卡片的 sector 0 開始（整顆）
+/dev/sda1                          ▲ 從卡片的 sector 2048 開始（舊分割表說的 p1 起點）
+
+✅ dd of=/dev/sda                        ❌ dd of=/dev/sda1
+卡片 sector 0         = 映像的 MBR       卡片 sector 0     = 舊 MBR（完全沒被動到）
+卡片 sector 1–65536   = 映像的 p1（FAT） 卡片 sector 2048  = 映像的 MBR
+卡片 sector 65537–    = 映像的 p2（ext4）卡片 sector 2049– = 映像的 p1、p2（位置全部錯開 2048）
+```
+
+```mermaid
+flowchart TB
+    BL["Pi 5 bootloader：<br/>永遠讀卡片的 sector 0"] --> Q{"sector 0 是哪份 MBR？"}
+    Q -->|"dd of=/dev/sda"| OK["映像的 MBR：p1 在 sector 1，FAT<br/>→ 找到 config.txt、Image ✅"]
+    Q -->|"dd of=/dev/sda1"| BAD["舊 MBR：p1 在 sector 2048<br/>→ 那裡現在是映像的 MBR，不是 FAT 開頭<br/>→ 找不到 config.txt ❌"]
+```
+
+bootloader 只從卡片的第 0 個 sector 讀分割表；寫到 `sdX1`，映像的分割表就被藏在一個分割區裡面，誰都不會去讀它。
+
+- **`/dev/sdX1` 是 kernel 依分割表開的「子窗口」。** 寫 `sda1` 的第 0 個 byte，實際寫到卡片上 sda1 的起點（舊分割表說的第 2048 個 sector）。`dd` 不知道這件事，它只是照著窗口寫。
+- **寫到 `sdX1` 的結果**：卡片的 sector 0 仍是**舊的**分割表；映像的 MBR 被寫到第 2048 個 sector，變成「舊 p1 裡的一段資料」。bootloader 照舊分割表去 2048 找 FAT，看到的卻是一份 MBR，不是 FAT 開頭，於是找不到 `config.txt`，開不了機。
+- **窗口太小還會寫不完**：如果舊的 `sdX1` 比 152 MiB 小，`dd` 會寫到一半出現 `No space left on device`。
+- **什麼時候才寫到分割區？** 映像本身只是**一個檔案系統**時，例如單獨更新 rootfs：`dd if=rootfs.ext4 of=/dev/sdX2`。M5 做 A/B 更新時，OTA 工具就是把新的 rootfs 寫進「另一個分割區」，不是整顆。
+
 ## 驗證
 
 | 要驗證的說法 | 怎麼驗證 | 狀態 |
