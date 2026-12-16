@@ -22,8 +22,8 @@ notes/
 | L0 | [嵌入式 Linux 的全貌](m0/l0-big-picture/README.md) | 共同：[四大件](common/embedded-linux-components.md)、[rootfs](common/rootfs.md)、[MCU vs Linux 定址](common/mcu-vs-linux-boot-addressing.md)、[三層位址](common/virtual-vs-physical-address.md)、[MMU](common/mmu.md)、[交叉編譯](common/cross-compilation.md)、[映像式系統](common/image-based-system.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md) | 完成 |
 | L1 | [固定 Buildroot 版本](m0/l1-pin-buildroot/README.md) | [git submodule](m0/l1-pin-buildroot/git-submodule-pinning.md)、[Buildroot LTS](m0/l1-pin-buildroot/buildroot-releases.md)、[make 目標與建置步驟](m0/l1-pin-buildroot/buildroot-make-targets.md) | 完成 |
 | L2 | [純上游建置](m0/l2-upstream-build/README.md) | 共同：[init 系統](common/init-system.md)、[output 目錄](common/buildroot-output-dirs.md)、[sdcard.img 組裝](common/sdcard-image-assembly.md)、[tty 與 console](common/tty-and-console.md)、[BusyBox](common/busybox.md)、[fakeroot](common/fakeroot.md)、[exit status](common/exit-status.md)、[binfmt_misc 與 qemu-user](common/binfmt-qemu-user.md) | 完成 |
-| L3 | [燒錄與第一次開機](m0/l3-flash-first-boot/README.md) | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)、[tty 與 console](common/tty-and-console.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md)、[exit status](common/exit-status.md) | 開機成功，自我檢查待回答 |
-| L4 | br2-external 與 defconfig | | |
+| L3 | [燒錄與第一次開機](m0/l3-flash-first-boot/README.md) | 共同：[SD 卡裝置名稱](common/sd-card-device-names.md)、[tty 與 console](common/tty-and-console.md)、[Pi 5 開機鏈](common/pi5-boot-chain.md)、[exit status](common/exit-status.md) | 完成 |
+| L4 | br2-external 與 defconfig | | 下一課 |
 | L5 | Board 檔案 | | |
 | L6 | 一條 make、燒錄、驗收 | | |
 | L7 | 文件與收尾 | | |

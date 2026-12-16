@@ -1,6 +1,6 @@
 # M0 L3：燒錄與第一次開機
 
-> 狀態：開機成功（2026-12-16），自我檢查待回答。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
+> 狀態：完成（2026-12-16）。講義：[docs/m0-guide.md L3](../../../docs/m0-guide.md#l3燒錄與第一次開機)。
 > 上一課：[L2 純上游建置](../l2-upstream-build/README.md)　下一課：L4 br2-external 與自己的 defconfig（尚未上課）
 
 ## 這課做了什麼
@@ -96,7 +96,7 @@ flowchart LR
 
 ## 自我檢查問答
 
-（2026-12-16 第一輪批改；第 2 題 Claude 畫圖講解後，待 Anthony 用自己的話回答）
+（2026-12-16 批改；第 2 題在 Claude 畫圖講解後回答）
 
 **1. 怎麼確定 `/dev/sdX` 是 SD 卡而不是硬碟？至少兩個依據。** ⚠️ 方向對，依據要更精確
 
@@ -106,10 +106,13 @@ flowchart LR
   - 「label」只能當輔助：`lsblk -d` 那兩次根本沒顯示 label；卡上的 `system-boot`、`writable` 是舊 Ubuntu 留下的，換一張空白卡就沒有了。
   - 更可靠的依據：① **插卡前後比對**，只有 `sda` 從 `0B` 變成 `238.3G`；② `RM` 是 1（可移除）、`TRAN` 是 `usb`，nvme 都是 0、`nvme`；③ `MODEL` 是讀卡機 `DDR225A Reader`；④ 沒有掛載 `/` 或 `/boot/efi`。→ [SD 卡裝置名稱](../../common/sd-card-device-names.md)
 
-**2. 為什麼寫 `/dev/sdX` 而不是 `/dev/sdX1`？** 待回答
+**2. 為什麼寫 `/dev/sdX` 而不是 `/dev/sdX1`？** ✅ 方向對，補上關鍵的一環
 
-- 我的回答：（空白）
-- 提示：log 裡 bootloader 印出 `MBR: 0x00000001, 65536 type: 0x0c`。MBR 在整張卡的哪裡？`sdcard.img` 裡有沒有 MBR？如果寫到 `sdX1`，那份 MBR 會落在卡片的哪個位置？
+- 第一次沒有回答；Claude 畫圖講解後（[`sdcard.img` 怎麼組出來](../../common/sdcard-image-assembly.md)「為什麼燒到整顆」），我的回答：在 Linux 中，`/dev/sdX` 代表整顆儲存裝置（block device），而 `/dev/sdX1` 代表這顆裝置上的第一個分割區。寫 `sdX1` 會燒錯分割區，bootloader 就不知道要從哪裡啟動了？
+- 補充：
+  - 前半 ✅：整顆裝置 vs 分割區的定義正確。
+  - 後半要補的關鍵：**`sdcard.img` 自己就帶著 MBR（分割表）**，所以它必須從卡片的 sector 0 開始寫。寫到 `sdX1` 時，映像的 MBR 落在舊 p1 的起點（sector 2048），卡片 sector 0 還是舊的分割表。
+  - 所以 bootloader 不是「不知道從哪裡啟動」，而是**照著舊的分割表去錯的地方找**：它到 sector 2048 找 FAT，看到的卻是一份 MBR，於是找不到 `config.txt`。
 
 **3. 從 log 指出 bootloader 結束、kernel 開始、rootfs 掛上、init 開始的行。** ⚠️ 三個對，rootfs 掛上漏答
 
